@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Workspace
+   version = "1.0">
+   <FileRef
+      location = "group:AGENTS.md">
+   </FileRef>
+   <FileRef
+      location = "group:thumb-browser.xcworkspace">
+   </FileRef>
+   <Group
+      location = "group:thumb-browser"
+      name = "thumb-browser">
+      <FileRef
+         location = "group:thumb_browserApp.swift">
+      </FileRef>
+      <FileRef
+         location = "group:Assets.xcassets">
+      </FileRef>
+      <FileRef
+         location = "group:ContentView.swift">
+      </FileRef>
+   </Group>
+   <FileRef
+      location = "group:thumb-browser.xcodeproj">
+   </FileRef>
+   <Group
+      location = "group:thumb-browserTests"
+      name = "thumb-browserTests">
+      <FileRef
+         location = "group:thumb_browserTests.swift">
+      </FileRef>
+   </Group>
+   <Group
+      location = "group:thumb-browserUITests"
+      name = "thumb-browserUITests">
+      <FileRef
+         location = "group:thumb_browserUITests.swift">
+      </FileRef>
+      <FileRef
+         location = "group:thumb_browserUITestsLaunchTests.swift">
+      </FileRef>
+   </Group>
+</Workspace>
