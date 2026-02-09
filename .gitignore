@@ -1,0 +1,62 @@
+# Xcode
+build/
+DerivedData/
+*.xcuserdatad/
+*.xcworkspace/
+*.xcodeproj/
+*.xcassets/
+*.DS_Store
+*.swp
+*.swo
+*.lock
+*.log
+*.tmp
+*.bak
+*.xcdebugger/
+*.xcscmblueprint
+*.xccheckout
+*.xcsettings
+*.xcuserstate
+*.xcuserdata/
+*.xcshareddata/
+*.xcuserdatad/
+*.xcuserstate
+*.xcworkspace/
+*.xcodeproj/
+*.xcassets/
+*.DS_Store
+*.swp
+*.swo
+*.lock
+*.log
+*.tmp
+*.bak
+# Swift Package Manager
+.build/
+Packages/
+Package.resolved
+# CocoaPods
+Pods/
+Podfile.lock
+# Carthage
+Carthage/Build/
+# fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/
+fastlane/test_output/
+# Archives
+*.xcarchive
+# App files
+*.ipa
+*.dSYM
+# Simulator
+*.simstate
+# User-specific
+*.personal
+*.local
+# Other
+Thumbs.db
+# Ignore test output
+thumb-browserTests/
+thumb-browserUITests/
