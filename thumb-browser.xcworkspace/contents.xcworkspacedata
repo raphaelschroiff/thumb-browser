@@ -4,22 +4,13 @@
    <FileRef
       location = "group:AGENTS.md">
    </FileRef>
+   <FileSystemSynchronizedGroup
+      location = "group:specs"
+      name = "specs">
+   </FileSystemSynchronizedGroup>
    <FileRef
       location = "group:thumb-browser.xcworkspace">
    </FileRef>
-   <Group
-      location = "group:thumb-browser"
-      name = "thumb-browser">
-      <FileRef
-         location = "group:thumb_browserApp.swift">
-      </FileRef>
-      <FileRef
-         location = "group:Assets.xcassets">
-      </FileRef>
-      <FileRef
-         location = "group:ContentView.swift">
-      </FileRef>
-   </Group>
    <FileRef
       location = "group:thumb-browser.xcodeproj">
    </FileRef>

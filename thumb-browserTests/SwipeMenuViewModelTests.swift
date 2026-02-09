@@ -1,0 +1,71 @@
+import CoreGraphics
+import Testing
+@testable import thumb_browser
+
+struct SwipeMenuViewModelTests {
+    @Test func hoverUpdatesTriggerHaptics() async throws {
+        let firstID = UUID()
+        let secondID = UUID()
+        let items = [
+            SwipeMenuItem(id: firstID, title: "New Tab", systemImage: "plus.square.on.square", action: .newTab),
+            SwipeMenuItem(id: secondID, title: "Settings", systemImage: "gearshape", action: .settings)
+        ]
+        let viewModel = await MainActor.run { SwipeMenuViewModel(items: items) }
+
+        await MainActor.run {
+            viewModel.updateItemFrames([
+                firstID: CGRect(x: 0, y: 0, width: 200, height: 44),
+                secondID: CGRect(x: 0, y: 60, width: 200, height: 44)
+            ])
+            viewModel.beginDrag(startLocation: CGPoint(x: 10, y: 10))
+            viewModel.updateDrag(translation: CGSize(width: 100, height: 0), location: CGPoint(x: 10, y: 10))
+        }
+
+        let hoverTokenAfterFirst = await MainActor.run { viewModel.hoverFeedbackToken }
+        #expect(hoverTokenAfterFirst == 1)
+
+        await MainActor.run {
+            viewModel.updateDrag(translation: CGSize(width: 110, height: 0), location: CGPoint(x: 10, y: 70))
+        }
+
+        let hoverTokenAfterSecond = await MainActor.run { viewModel.hoverFeedbackToken }
+        let hoveredAfterSecond = await MainActor.run { viewModel.hoveredItemID }
+        #expect(hoverTokenAfterSecond == 2)
+        #expect(hoveredAfterSecond == secondID)
+    }
+
+    @Test func endDragTriggersHoveredAction() async throws {
+        let itemID = UUID()
+        let item = SwipeMenuItem(id: itemID, title: "Back", systemImage: "arrow.left", action: .back)
+        let viewModel = await MainActor.run { SwipeMenuViewModel(items: [item]) }
+
+        await MainActor.run {
+            viewModel.updateItemFrames([
+                itemID: CGRect(x: 0, y: 0, width: 200, height: 44)
+            ])
+            viewModel.beginDrag(startLocation: CGPoint(x: 10, y: 10))
+            viewModel.updateDrag(translation: CGSize(width: 120, height: 0), location: CGPoint(x: 10, y: 10))
+        }
+
+        let action = await MainActor.run { viewModel.endDrag(location: CGPoint(x: 10, y: 10)) }
+        #expect(action == .back)
+
+        let menuProgress = await MainActor.run { viewModel.menuProgress }
+        #expect(menuProgress == 0)
+    }
+
+    @Test func endDragWithoutHoverDismissesMenu() async throws {
+        let viewModel = await MainActor.run { SwipeMenuViewModel(items: []) }
+
+        await MainActor.run {
+            viewModel.beginDrag(startLocation: CGPoint(x: 10, y: 10))
+            viewModel.updateDrag(translation: CGSize(width: 120, height: 0), location: CGPoint(x: 300, y: 10))
+        }
+
+        let action = await MainActor.run { viewModel.endDrag(location: CGPoint(x: 300, y: 10)) }
+        #expect(action == nil)
+
+        let menuProgress = await MainActor.run { viewModel.menuProgress }
+        #expect(menuProgress == 0)
+    }
+}

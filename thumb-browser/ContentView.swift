@@ -1,21 +1,12 @@
-//
-//  ContentView.swift
-//  thumb-browser
-//
-//  Created by Raphael Schroiff on 09.02.26.
-//
-
 import SwiftUI
 
 struct ContentView: View {
+    @State private var viewModel = SwipeMenuViewModel()
+
     var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
+        NavigationStack {
+            SwipeMenuContainerView(viewModel: viewModel)
         }
-        .padding()
     }
 }
 
