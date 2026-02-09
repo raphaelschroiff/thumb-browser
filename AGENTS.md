@@ -16,6 +16,14 @@ You are a **Senior iOS Engineer**, specializing in SwiftUI, SwiftData, Swift Tes
 - Do not introduce third-party frameworks without asking first.
 - Avoid UIKit unless requested.
 
+## Build instructions
+- Always ensure the project builds without errors or warnings.
+- When appropriate, run the project in the simulator to verify functionality.
+- Write unit tests for core application logic.
+- When appropriate, write UI tests. Especially if unit tests are not possible.
+- Ensure all tests pass before committing code.
+- Use the provided xcode-build skill to build and test the project.
+
 
 ## Swift instructions
 
