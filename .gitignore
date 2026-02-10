@@ -2,8 +2,6 @@
 build/
 DerivedData/
 *.xcuserdatad/
-*.xcworkspace/
-*.xcodeproj/
 *.xcassets/
 *.DS_Store
 *.swp

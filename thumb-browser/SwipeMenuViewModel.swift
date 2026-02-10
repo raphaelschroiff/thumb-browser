@@ -8,6 +8,7 @@ final class SwipeMenuViewModel {
     var hoveredItemID: SwipeMenuItem.ID?
     var lastActionDescription = "None"
     var hoverFeedbackToken = 0
+    var isEdgeSwiping = false
 
     private(set) var itemFrames: [SwipeMenuItem.ID: CGRect] = [:]
     private(set) var isDragging = false
@@ -29,6 +30,7 @@ final class SwipeMenuViewModel {
         let canStart = menuProgress > 0 || startLocation.x <= SwipeMenuLayout.edgeSwipeWidth
         guard canStart else { return }
         isDragging = true
+        isEdgeSwiping = startLocation.x <= SwipeMenuLayout.edgeSwipeWidth
         dragStartOffset = menuOffset
         dragStartLocation = startLocation
     }
@@ -49,6 +51,7 @@ final class SwipeMenuViewModel {
         defer {
             menuProgress = 0
             hoveredItemID = nil
+            isEdgeSwiping = false
         }
 
         guard let hoveredItemID,

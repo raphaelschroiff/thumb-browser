@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import Testing
 @testable import thumb_browser
 
@@ -6,7 +7,7 @@ struct SwipeMenuViewModelTests {
     @Test func hoverUpdatesTriggerHaptics() async throws {
         let firstID = UUID()
         let secondID = UUID()
-        let items = [
+        let items = await [
             SwipeMenuItem(id: firstID, title: "New Tab", systemImage: "plus.square.on.square", action: .newTab),
             SwipeMenuItem(id: secondID, title: "Settings", systemImage: "gearshape", action: .settings)
         ]

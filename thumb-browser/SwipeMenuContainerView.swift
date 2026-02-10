@@ -2,11 +2,12 @@ import SwiftUI
 
 struct SwipeMenuContainerView: View {
     @Bindable var viewModel: SwipeMenuViewModel
+    @Bindable var browserViewModel: BrowserViewModel
 
     var body: some View {
         ZStack(alignment: .leading) {
             SwipeMenuView(viewModel: viewModel)
-            BrowserHomeView(viewModel: viewModel)
+            BrowserView(viewModel: browserViewModel, swipeViewModel: viewModel)
                 .offset(x: viewModel.menuOffset)
                 .shadow(
                     color: Color.black.opacity(0.25 * viewModel.menuProgress),
@@ -16,7 +17,7 @@ struct SwipeMenuContainerView: View {
                 )
         }
         .contentShape(.rect)
-        .gesture(
+        .simultaneousGesture(
             DragGesture(minimumDistance: 10, coordinateSpace: .global)
                 .onChanged { value in
                     viewModel.beginDrag(startLocation: value.startLocation)
@@ -25,6 +26,9 @@ struct SwipeMenuContainerView: View {
                 .onEnded { value in
                     if let action = viewModel.endDrag(location: value.location) {
                         viewModel.handle(action: action)
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                           browserViewModel.handleMenuAction(action)
+                       }
                     }
                 }
         )
