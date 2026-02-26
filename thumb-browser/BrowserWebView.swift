@@ -3,12 +3,19 @@ import WebKit
 
 struct BrowserWebView: UIViewRepresentable {
     @Binding var url: URL
+    @Binding var canGoBack: Bool
+    let navigationCommand: BrowserNavigationCommand?
+    let onNavigationCommandHandled: (Int) -> Void
+    let onBackNavigationCompleted: () -> Void
     let isScrollEnabled: Bool
 
     func makeUIView(context: Context) -> WKWebView {
         let webView = WKWebView(frame: .zero)
         webView.scrollView.isScrollEnabled = isScrollEnabled
         webView.navigationDelegate = context.coordinator
+        webView.accessibilityIdentifier = "Browser.WebView"
+        webView.accessibilityValue = url.absoluteString
+        canGoBack = webView.canGoBack
         #if DEBUG
         webView.isInspectable = true
         #endif
@@ -18,33 +25,91 @@ struct BrowserWebView: UIViewRepresentable {
 
     func updateUIView(_ webView: WKWebView, context: Context) {
         webView.scrollView.isScrollEnabled = isScrollEnabled
+        if let navigationCommand,
+           context.coordinator.lastHandledNavigationCommandID != navigationCommand.id {
+            context.coordinator.handleNavigationCommand(
+                navigationCommand,
+                in: webView,
+                onNavigationCommandHandled: onNavigationCommandHandled
+            )
+        }
     }
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(url: $url)
+        Coordinator(url: $url, canGoBack: $canGoBack, onBackNavigationCompleted: onBackNavigationCompleted)
     }
 }
 
 extension BrowserWebView {
     final class Coordinator: NSObject, WKNavigationDelegate {
         private let url: Binding<URL>
+        private let canGoBack: Binding<Bool>
+        private let onBackNavigationCompleted: () -> Void
+        var lastHandledNavigationCommandID: Int?
+        private var pendingBackNavigationCommandID: Int?
 
-        init(url: Binding<URL>) {
+        init(
+            url: Binding<URL>,
+            canGoBack: Binding<Bool>,
+            onBackNavigationCompleted: @escaping () -> Void
+        ) {
             self.url = url
+            self.canGoBack = canGoBack
+            self.onBackNavigationCompleted = onBackNavigationCompleted
         }
 
         func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
             updateURL(from: webView)
+            updateCanGoBack(from: webView)
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             updateURL(from: webView)
+            updateCanGoBack(from: webView)
+            if pendingBackNavigationCommandID != nil {
+                pendingBackNavigationCommandID = nil
+                onBackNavigationCompleted()
+            }
+        }
+
+        func webView(
+            _ webView: WKWebView,
+            didFail navigation: WKNavigation!,
+            withError error: any Error
+        ) {
+            updateCanGoBack(from: webView)
+            pendingBackNavigationCommandID = nil
+        }
+
+        func handleNavigationCommand(
+            _ command: BrowserNavigationCommand,
+            in webView: WKWebView,
+            onNavigationCommandHandled: (Int) -> Void
+        ) {
+            switch command.action {
+            case .goBack:
+                if webView.canGoBack {
+                    pendingBackNavigationCommandID = command.id
+                    webView.goBack()
+                } else {
+                    pendingBackNavigationCommandID = nil
+                }
+            }
+            lastHandledNavigationCommandID = command.id
+            onNavigationCommandHandled(command.id)
         }
 
         private func updateURL(from webView: WKWebView) {
             guard let newURL = webView.url else { return }
             guard normalizedURLString(newURL) != normalizedURLString(url.wrappedValue) else { return }
             url.wrappedValue = newURL
+            webView.accessibilityValue = newURL.absoluteString
+        }
+
+        private func updateCanGoBack(from webView: WKWebView) {
+            let updatedValue = webView.canGoBack
+            guard canGoBack.wrappedValue != updatedValue else { return }
+            canGoBack.wrappedValue = updatedValue
         }
 
         private func normalizedURLString(_ url: URL) -> String {

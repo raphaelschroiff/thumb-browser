@@ -2,6 +2,22 @@ import Foundation
 import Observation
 import SwiftUI
 
+struct BrowserNavigationCommand: Equatable {
+    enum Action: Equatable {
+        case goBack
+    }
+
+    let id: Int
+    let action: Action
+}
+
+struct BrowserTabSessionState {
+    var canGoBack = false
+    var pendingNavigationCommand: BrowserNavigationCommand?
+    var navigationCommandSequence = 0
+    var backSuccessToken = 0
+}
+
 @MainActor
 @Observable
 final class BrowserViewModel {
@@ -9,6 +25,7 @@ final class BrowserViewModel {
     var activeTabID: BrowserTab.ID
     var isPresentingNewTabOverlay = false
     var newTabQuery = ""
+    private var tabSessionStates: [BrowserTab.ID: BrowserTabSessionState]
 
     init(initialTabs: [BrowserTab]? = nil) {
         let startingTabs: [BrowserTab]
@@ -20,6 +37,9 @@ final class BrowserViewModel {
         }
         tabs = startingTabs
         activeTabID = startingTabs[0].id
+        tabSessionStates = Dictionary(
+            uniqueKeysWithValues: startingTabs.map { ($0.id, BrowserTabSessionState()) }
+        )
     }
 
     var activeTab: BrowserTab? {
@@ -30,12 +50,29 @@ final class BrowserViewModel {
         !newTabQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    var activeTabBackSuccessToken: Int {
+        guard let tabID = activeTab?.id else { return 0 }
+        return tabSessionStates[tabID]?.backSuccessToken ?? 0
+    }
+
     func handleMenuAction(_ action: SwipeMenuAction) {
         switch action {
         case .newTab:
             presentNewTabOverlay()
-        case .addBookmark, .back, .settings:
+        case .back:
+            triggerBackNavigationForActiveTab()
+        case .addBookmark, .settings:
             break
+        }
+    }
+
+    func canPerformMenuAction(_ action: SwipeMenuAction) -> Bool {
+        switch action {
+        case .back:
+            guard let tabID = activeTab?.id else { return false }
+            return tabSessionStates[tabID]?.canGoBack ?? false
+        case .newTab, .addBookmark, .settings:
+            return true
         }
     }
 
@@ -61,6 +98,34 @@ final class BrowserViewModel {
         let tab = BrowserTab(url: url)
         tabs.append(tab)
         activeTabID = tab.id
+        tabSessionStates[tab.id] = BrowserTabSessionState()
+    }
+
+    func canGoBack(for tabID: BrowserTab.ID) -> Bool {
+        tabSessionStates[tabID]?.canGoBack ?? false
+    }
+
+    func updateCanGoBack(_ canGoBack: Bool, for tabID: BrowserTab.ID) {
+        var state = tabSessionStates[tabID] ?? BrowserTabSessionState()
+        state.canGoBack = canGoBack
+        tabSessionStates[tabID] = state
+    }
+
+    func pendingNavigationCommand(for tabID: BrowserTab.ID) -> BrowserNavigationCommand? {
+        tabSessionStates[tabID]?.pendingNavigationCommand
+    }
+
+    func didHandleNavigationCommand(for tabID: BrowserTab.ID, commandID: Int) {
+        guard var state = tabSessionStates[tabID] else { return }
+        guard state.pendingNavigationCommand?.id == commandID else { return }
+        state.pendingNavigationCommand = nil
+        tabSessionStates[tabID] = state
+    }
+
+    func didCompleteBackNavigation(for tabID: BrowserTab.ID) {
+        guard var state = tabSessionStates[tabID] else { return }
+        state.backSuccessToken += 1
+        tabSessionStates[tabID] = state
     }
 
     func resolvedURL(for input: String) -> URL? {
@@ -92,5 +157,18 @@ final class BrowserViewModel {
             URLQueryItem(name: "q", value: query)
         ]
         return components.url
+    }
+
+    private func triggerBackNavigationForActiveTab() {
+        guard let tabID = activeTab?.id else { return }
+        guard tabSessionStates[tabID]?.canGoBack ?? false else { return }
+
+        var state = tabSessionStates[tabID] ?? BrowserTabSessionState()
+        state.navigationCommandSequence += 1
+        state.pendingNavigationCommand = BrowserNavigationCommand(
+            id: state.navigationCommandSequence,
+            action: .goBack
+        )
+        tabSessionStates[tabID] = state
     }
 }

@@ -55,6 +55,3 @@ fastlane/test_output/
 *.local
 # Other
 Thumbs.db
-# Ignore test output
-thumb-browserTests/
-thumb-browserUITests/

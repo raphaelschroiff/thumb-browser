@@ -1,0 +1,82 @@
+import Foundation
+import Testing
+@testable import thumb_browser
+
+struct BrowserViewModelTests {
+    @Test func resolvesFullyQualifiedURL() async throws {
+        let viewModel = await MainActor.run { BrowserViewModel() }
+        let resolved = await MainActor.run {
+            viewModel.resolvedURL(for: "https://apple.com")
+        }
+        #expect(resolved?.absoluteString == "https://apple.com")
+    }
+
+    @Test func resolvesLikelyURLByAddingScheme() async throws {
+        let viewModel = await MainActor.run { BrowserViewModel() }
+        let resolved = await MainActor.run {
+            viewModel.resolvedURL(for: "example.com")
+        }
+        #expect(resolved?.absoluteString == "https://example.com")
+    }
+
+    @Test func resolvesSearchQueryToGoogleURL() async throws {
+        let viewModel = await MainActor.run { BrowserViewModel() }
+        let resolved = await MainActor.run {
+            viewModel.resolvedURL(for: "swift ui")
+        }
+        let components = resolved.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }
+        #expect(components?.host == "www.google.com")
+        #expect(components?.path == "/search")
+        #expect(components?.queryItems?.first(where: { $0.name == "q" })?.value == "swift ui")
+    }
+
+    @Test func commitNewTabUpdatesActiveTab() async throws {
+        let viewModel = await MainActor.run { BrowserViewModel() }
+
+        await MainActor.run {
+            viewModel.newTabQuery = "apple.com"
+            viewModel.commitNewTab()
+        }
+
+        let activeTabURL = await MainActor.run {
+            viewModel.activeTab?.url.absoluteString
+        }
+        let tabsCount = await MainActor.run { viewModel.tabs.count }
+        #expect(activeTabURL == "https://apple.com")
+        #expect(tabsCount == 2)
+    }
+
+    @Test func backActionRequiresHistory() async throws {
+        let viewModel = await MainActor.run { BrowserViewModel() }
+        let activeTabID = await MainActor.run { viewModel.activeTabID }
+
+        let canGoBackBefore = await MainActor.run {
+            viewModel.canPerformMenuAction(.back)
+        }
+        #expect(canGoBackBefore == false)
+
+        await MainActor.run {
+            viewModel.updateCanGoBack(true, for: activeTabID)
+        }
+        let canGoBackAfter = await MainActor.run {
+            viewModel.canPerformMenuAction(.back)
+        }
+        #expect(canGoBackAfter == true)
+    }
+
+    @Test func backActionQueuesNavigationCommand() async throws {
+        let viewModel = await MainActor.run { BrowserViewModel() }
+        let activeTabID = await MainActor.run { viewModel.activeTabID }
+
+        await MainActor.run {
+            viewModel.updateCanGoBack(true, for: activeTabID)
+            viewModel.handleMenuAction(.back)
+        }
+
+        let command = await MainActor.run {
+            viewModel.pendingNavigationCommand(for: activeTabID)
+        }
+        #expect(command?.action == .goBack)
+        #expect(command?.id == 1)
+    }
+}

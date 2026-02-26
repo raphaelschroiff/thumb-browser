@@ -19,6 +19,7 @@ struct NewTabAddressBarView: View {
                 .keyboardType(.URL)
                 .submitLabel(.go)
                 .focused($isFocused)
+                .accessibilityIdentifier("NewTab.AddressField")
                 .onSubmit {
                     handleSubmit()
                 }
@@ -28,6 +29,7 @@ struct NewTabAddressBarView: View {
             }
             .buttonStyle(.borderedProminent)
             .disabled(!viewModel.canSubmitNewTab)
+            .accessibilityIdentifier("NewTab.GoButton")
         }
         .padding()
         .background(.thinMaterial)

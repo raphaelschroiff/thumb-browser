@@ -43,7 +43,7 @@ final class SwipeMenuViewModel {
         updateHoveredItem(for: location)
     }
 
-    func endDrag(location: CGPoint) -> SwipeMenuAction? {
+    func endDrag(location: CGPoint, isActionEnabled: (SwipeMenuAction) -> Bool) -> SwipeMenuAction? {
         guard isDragging else { return nil }
         updateHoveredItem(for: location)
         isDragging = false
@@ -56,6 +56,10 @@ final class SwipeMenuViewModel {
 
         guard let hoveredItemID,
               let item = items.first(where: { $0.id == hoveredItemID }) else {
+            return nil
+        }
+
+        guard isActionEnabled(item.action) else {
             return nil
         }
 
@@ -81,6 +85,13 @@ final class SwipeMenuViewModel {
 
     func handle(action: SwipeMenuAction) {
         lastActionDescription = action.rawValue
+    }
+
+    func closeMenu() {
+        menuProgress = 0
+        hoveredItemID = nil
+        isDragging = false
+        isEdgeSwiping = false
     }
 
     func itemYPosition(for item: SwipeMenuItem) -> CGFloat {

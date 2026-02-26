@@ -6,7 +6,12 @@ struct SwipeMenuContainerView: View {
 
     var body: some View {
         ZStack(alignment: .leading) {
-            SwipeMenuView(viewModel: viewModel)
+            SwipeMenuView(
+                viewModel: viewModel,
+                isActionEnabled: browserViewModel.canPerformMenuAction,
+                backSuccessToken: browserViewModel.activeTabBackSuccessToken,
+                onActionSelected: handleSelectedAction
+            )
             BrowserView(viewModel: browserViewModel, swipeViewModel: viewModel)
                 .offset(x: viewModel.menuOffset)
                 .shadow(
@@ -24,14 +29,24 @@ struct SwipeMenuContainerView: View {
                     viewModel.updateDrag(translation: value.translation, location: value.location)
                 }
                 .onEnded { value in
-                    if let action = viewModel.endDrag(location: value.location) {
-                        viewModel.handle(action: action)
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                           browserViewModel.handleMenuAction(action)
-                       }
+                    if let action = viewModel.endDrag(
+                        location: value.location,
+                        isActionEnabled: browserViewModel.canPerformMenuAction
+                    ) {
+                        handleSelectedAction(action)
                     }
                 }
         )
         .animation(viewModel.isDragging ? nil : .spring(response: 0.3, dampingFraction: 0.85), value: viewModel.menuProgress)
+        .sensoryFeedback(.impact(weight: .light), trigger: browserViewModel.activeTabBackSuccessToken)
+    }
+
+    private func handleSelectedAction(_ action: SwipeMenuAction) {
+        guard browserViewModel.canPerformMenuAction(action) else { return }
+        viewModel.handle(action: action)
+        withAnimation(.easeInOut(duration: 0.2)) {
+            browserViewModel.handleMenuAction(action)
+            viewModel.closeMenu()
+        }
     }
 }

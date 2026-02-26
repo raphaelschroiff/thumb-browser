@@ -19,8 +19,24 @@ struct BrowserView: View {
                         viewModel.tabs[tabIndex].url = newURL
                     }
                 )
+                let activeTabCanGoBackBinding = Binding(
+                    get: {
+                        viewModel.canGoBack(for: activeTabID)
+                    },
+                    set: { newValue in
+                        viewModel.updateCanGoBack(newValue, for: activeTabID)
+                    }
+                )
                 BrowserTabView(
                     url: activeTabURLBinding,
+                    canGoBack: activeTabCanGoBackBinding,
+                    navigationCommand: viewModel.pendingNavigationCommand(for: activeTabID),
+                    onNavigationCommandHandled: { commandID in
+                        viewModel.didHandleNavigationCommand(for: activeTabID, commandID: commandID)
+                    },
+                    onBackNavigationCompleted: {
+                        viewModel.didCompleteBackNavigation(for: activeTabID)
+                    },
                     isScrollEnabled: !swipeViewModel.isEdgeSwiping
                 )
                 .id(activeTabID)

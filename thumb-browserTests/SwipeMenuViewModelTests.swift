@@ -48,7 +48,9 @@ struct SwipeMenuViewModelTests {
             viewModel.updateDrag(translation: CGSize(width: 120, height: 0), location: CGPoint(x: 10, y: 10))
         }
 
-        let action = await MainActor.run { viewModel.endDrag(location: CGPoint(x: 10, y: 10)) }
+        let action = await MainActor.run {
+            viewModel.endDrag(location: CGPoint(x: 10, y: 10), isActionEnabled: { _ in true })
+        }
         #expect(action == .back)
 
         let menuProgress = await MainActor.run { viewModel.menuProgress }
@@ -63,7 +65,9 @@ struct SwipeMenuViewModelTests {
             viewModel.updateDrag(translation: CGSize(width: 120, height: 0), location: CGPoint(x: 300, y: 10))
         }
 
-        let action = await MainActor.run { viewModel.endDrag(location: CGPoint(x: 300, y: 10)) }
+        let action = await MainActor.run {
+            viewModel.endDrag(location: CGPoint(x: 300, y: 10), isActionEnabled: { _ in true })
+        }
         #expect(action == nil)
 
         let menuProgress = await MainActor.run { viewModel.menuProgress }
