@@ -13,3 +13,4 @@ The Swipe Menu feature allows users to access a menu by swiping from the edge of
 5. Menu items are triggered when the user lifts their finger while hovering over the menu item. The menu item should be highlighted when hovered over to provide visual feedback to the user. Also a Haptic feedback should be provided when hovering over a menu item to enhance the user experience and provide tactile feedback.
 6. Menu items should be clearly visible, with appropriate spacing.
 7. The Swipe Menu should be dismissible by swiping back to the left or lifting the finger while not on a menu item.
+8. When a menu item is triggered, the menu items should remain at their current vertical position (not jump or reset). The vertical position should only be recalculated when a new swipe gesture begins.

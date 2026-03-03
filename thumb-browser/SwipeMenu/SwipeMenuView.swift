@@ -46,9 +46,8 @@ struct SwipeMenuView: View {
         let stride = SwipeMenuLayout.itemHeight + SwipeMenuLayout.menuItemSpacing
         let backIndex = viewModel.items.firstIndex(where: { $0.action == .back }) ?? 0
         let itemIndex = viewModel.items.firstIndex(where: { $0.id == item.id }) ?? 0
-        let baseY = viewModel.isDragging
-            ? viewModel.dragStartLocation.y
-            : SwipeMenuLayout.menuVerticalPadding + (CGFloat(backIndex) * stride) + SwipeMenuLayout.itemHeight / 2
+        print(viewModel.menuProgress)
+        let baseY = viewModel.dragStartLocation.y
         let offset = CGFloat(itemIndex - backIndex) * stride
         return baseY + offset
     }
