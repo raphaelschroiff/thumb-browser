@@ -37,6 +37,30 @@ struct SwipeMenuContainerView: View {
                     }
                 }
         )
+        .overlay(alignment: .topLeading) {
+            // Mirrored tooltip above the user's finger, rendered on top of all content
+            if let hoveredID = viewModel.hoveredItemID,
+               let hoveredItem = viewModel.items.first(where: { $0.id == hoveredID }),
+               browserViewModel.canPerformMenuAction(hoveredItem.action) {
+                SwipeMenuRowView(
+                    item: hoveredItem,
+                    isHovered: false,
+                    isEnabled: true,
+                    backSuccessToken: 0
+                ) {}
+                .font(.title3)
+                .frame(width: SwipeMenuLayout.menuWidth - SwipeMenuLayout.menuHorizontalPadding * 2)
+                .background(.regularMaterial, in: .rect(cornerRadius: SwipeMenuLayout.itemCornerRadius))
+                .position(
+                    x: SwipeMenuLayout.menuHorizontalPadding + (SwipeMenuLayout.menuWidth - SwipeMenuLayout.menuHorizontalPadding * 2) / 2,
+                    y: viewModel.currentDragLocation.y - SwipeMenuLayout.mirrorOffsetAboveFinger
+                )
+                .transition(.scale(scale: 0.8).combined(with: .opacity))
+                .allowsHitTesting(false)
+                .id(hoveredID)
+            }
+        }
+        .animation(.spring(response: 0.35, dampingFraction: 0.7), value: viewModel.hoveredItemID)
         .animation(viewModel.isDragging ? nil : .spring(response: 0.3, dampingFraction: 0.85), value: viewModel.menuProgress)
         .sensoryFeedback(.impact(weight: .light), trigger: browserViewModel.activeTabBackSuccessToken)
     }

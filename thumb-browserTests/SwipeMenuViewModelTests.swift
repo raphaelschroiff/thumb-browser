@@ -100,6 +100,31 @@ struct SwipeMenuViewModelTests {
         #expect(progress == 0)
     }
 
+    @Test func currentDragLocationTracksFingerPosition() async throws {
+        let itemID = UUID()
+        let item = SwipeMenuItem(id: itemID, title: "Back", systemImage: "arrow.left", action: .back)
+        let viewModel = await MainActor.run { SwipeMenuViewModel(items: [item]) }
+
+        await MainActor.run {
+            viewModel.updateItemFrames([
+                itemID: CGRect(x: 0, y: 0, width: 200, height: 44)
+            ])
+            viewModel.beginDrag(startLocation: CGPoint(x: 10, y: 20))
+            viewModel.updateDrag(translation: CGSize(width: 100, height: 50), location: CGPoint(x: 110, y: 70))
+        }
+
+        let dragLocation = await MainActor.run { viewModel.currentDragLocation }
+        #expect(dragLocation == CGPoint(x: 110, y: 70))
+
+        // After endDrag, currentDragLocation resets
+        await MainActor.run {
+            _ = viewModel.endDrag(location: CGPoint(x: 110, y: 70), isActionEnabled: { _ in true })
+        }
+
+        let resetLocation = await MainActor.run { viewModel.currentDragLocation }
+        #expect(resetLocation == .zero)
+    }
+
     @Test func endDragReturnsNilForDisabledAction() async throws {
         let itemID = UUID()
         let item = SwipeMenuItem(id: itemID, title: "Back", systemImage: "arrow.left", action: .back)

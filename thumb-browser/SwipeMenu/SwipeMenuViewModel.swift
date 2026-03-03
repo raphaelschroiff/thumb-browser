@@ -7,6 +7,7 @@ final class SwipeMenuViewModel {
     var menuProgress: CGFloat = 0
     var hoveredItemID: SwipeMenuItem.ID?
     var hoverFeedbackToken = 0
+    private(set) var currentDragLocation: CGPoint = .zero
     var isEdgeSwiping = false
 
     private(set) var itemFrames: [SwipeMenuItem.ID: CGRect] = [:]
@@ -39,6 +40,7 @@ final class SwipeMenuViewModel {
         let proposedOffset = dragStartOffset + translation.width
         let clampedOffset = min(max(proposedOffset, 0), SwipeMenuLayout.menuWidth)
         menuProgress = clampedOffset / SwipeMenuLayout.menuWidth
+        currentDragLocation = location
         updateHoveredItem(for: location)
     }
 
@@ -50,6 +52,7 @@ final class SwipeMenuViewModel {
         defer {
             menuProgress = 0
             hoveredItemID = nil
+            currentDragLocation = .zero
             isEdgeSwiping = false
         }
 
@@ -85,6 +88,7 @@ final class SwipeMenuViewModel {
     func closeMenu() {
         menuProgress = 0
         hoveredItemID = nil
+        currentDragLocation = .zero
         isDragging = false
         isEdgeSwiping = false
     }
