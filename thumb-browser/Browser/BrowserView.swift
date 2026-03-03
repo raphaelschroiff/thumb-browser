@@ -39,7 +39,6 @@ struct BrowserView: View {
                     },
                     isScrollEnabled: !swipeViewModel.isEdgeSwiping
                 )
-                .ignoresSafeArea()
                 .id(activeTabID)
             }
 

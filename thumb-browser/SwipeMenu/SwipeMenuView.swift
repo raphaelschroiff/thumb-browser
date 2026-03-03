@@ -34,8 +34,11 @@ struct SwipeMenuView: View {
         }
         .frame(width: SwipeMenuLayout.menuWidth)
         .frame(maxHeight: .infinity, alignment: .topLeading)
-        .background(.ultraThinMaterial)
-        .ignoresSafeArea()
+        .background {
+            Rectangle()
+                .fill(.ultraThinMaterial)
+                .ignoresSafeArea()
+        }
         .sensoryFeedback(.impact, trigger: viewModel.hoverFeedbackToken)
         .onPreferenceChange(SwipeMenuItemFramePreferenceKey.self) { newValue in
             viewModel.updateItemFrames(newValue)
