@@ -6,14 +6,13 @@ import Observation
 final class SwipeMenuViewModel {
     var menuProgress: CGFloat = 0
     var hoveredItemID: SwipeMenuItem.ID?
-    var lastActionDescription = "None"
     var hoverFeedbackToken = 0
     var isEdgeSwiping = false
 
     private(set) var itemFrames: [SwipeMenuItem.ID: CGRect] = [:]
     private(set) var isDragging = false
     private var dragStartOffset: CGFloat = 0
-    private var dragStartLocation: CGPoint = .zero
+    private(set) var dragStartLocation: CGPoint = .zero
 
     let items: [SwipeMenuItem]
 
@@ -83,10 +82,6 @@ final class SwipeMenuViewModel {
         hoveredItemID = hovered
     }
 
-    func handle(action: SwipeMenuAction) {
-        lastActionDescription = action.rawValue
-    }
-
     func closeMenu() {
         menuProgress = 0
         hoveredItemID = nil
@@ -94,14 +89,4 @@ final class SwipeMenuViewModel {
         isEdgeSwiping = false
     }
 
-    func itemYPosition(for item: SwipeMenuItem) -> CGFloat {
-        let stride = SwipeMenuLayout.itemHeight + SwipeMenuLayout.menuItemSpacing
-        let backIndex = items.firstIndex(where: { $0.action == .back }) ?? 0
-        let itemIndex = items.firstIndex(where: { $0.id == item.id }) ?? 0
-        let baseY = isDragging
-            ? dragStartLocation.y
-            : SwipeMenuLayout.menuVerticalPadding + (CGFloat(backIndex) * stride) + SwipeMenuLayout.itemHeight / 2
-        let offset = CGFloat(itemIndex - backIndex) * stride
-        return baseY + offset
-    }
 }

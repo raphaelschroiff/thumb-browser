@@ -73,4 +73,49 @@ struct SwipeMenuViewModelTests {
         let menuProgress = await MainActor.run { viewModel.menuProgress }
         #expect(menuProgress == 0)
     }
+
+    @Test func doubleBeginDragIsNoOp() async throws {
+        let viewModel = await MainActor.run { SwipeMenuViewModel(items: []) }
+
+        await MainActor.run {
+            viewModel.beginDrag(startLocation: CGPoint(x: 10, y: 10))
+            viewModel.beginDrag(startLocation: CGPoint(x: 50, y: 50))
+        }
+
+        let isDragging = await MainActor.run { viewModel.isDragging }
+        let dragStart = await MainActor.run { viewModel.dragStartLocation }
+        #expect(isDragging == true)
+        #expect(dragStart == CGPoint(x: 10, y: 10))
+    }
+
+    @Test func negativeTranslationClampsToZero() async throws {
+        let viewModel = await MainActor.run { SwipeMenuViewModel(items: []) }
+
+        await MainActor.run {
+            viewModel.beginDrag(startLocation: CGPoint(x: 10, y: 10))
+            viewModel.updateDrag(translation: CGSize(width: -100, height: 0), location: CGPoint(x: 10, y: 10))
+        }
+
+        let progress = await MainActor.run { viewModel.menuProgress }
+        #expect(progress == 0)
+    }
+
+    @Test func endDragReturnsNilForDisabledAction() async throws {
+        let itemID = UUID()
+        let item = SwipeMenuItem(id: itemID, title: "Back", systemImage: "arrow.left", action: .back)
+        let viewModel = await MainActor.run { SwipeMenuViewModel(items: [item]) }
+
+        await MainActor.run {
+            viewModel.updateItemFrames([
+                itemID: CGRect(x: 0, y: 0, width: 200, height: 44)
+            ])
+            viewModel.beginDrag(startLocation: CGPoint(x: 10, y: 10))
+            viewModel.updateDrag(translation: CGSize(width: 120, height: 0), location: CGPoint(x: 10, y: 10))
+        }
+
+        let action = await MainActor.run {
+            viewModel.endDrag(location: CGPoint(x: 10, y: 10), isActionEnabled: { _ in false })
+        }
+        #expect(action == nil)
+    }
 }

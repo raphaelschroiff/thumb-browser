@@ -1,8 +1,12 @@
 import Foundation
 
-struct BrowserTab: Identifiable, Hashable {
+struct BrowserTab: Identifiable {
     let id: UUID
     var url: URL
+    var canGoBack: Bool = false
+    var pendingNavigationCommand: BrowserNavigationCommand?
+    var navigationCommandSequence: Int = 0
+    var backSuccessToken: Int = 0
 
     init(id: UUID = UUID(), url: URL) {
         self.id = id

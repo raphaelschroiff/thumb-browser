@@ -28,7 +28,7 @@ struct SwipeMenuView: View {
                 )
                 .position(
                     x: SwipeMenuLayout.menuHorizontalPadding + (SwipeMenuLayout.menuWidth - SwipeMenuLayout.menuHorizontalPadding * 2) / 2,
-                    y: viewModel.itemYPosition(for: item)
+                    y: itemYPosition(for: item, viewModel: viewModel)
                 )
             }
         }
@@ -40,5 +40,16 @@ struct SwipeMenuView: View {
         .onPreferenceChange(SwipeMenuItemFramePreferenceKey.self) { newValue in
             viewModel.updateItemFrames(newValue)
         }
+    }
+
+    private func itemYPosition(for item: SwipeMenuItem, viewModel: SwipeMenuViewModel) -> CGFloat {
+        let stride = SwipeMenuLayout.itemHeight + SwipeMenuLayout.menuItemSpacing
+        let backIndex = viewModel.items.firstIndex(where: { $0.action == .back }) ?? 0
+        let itemIndex = viewModel.items.firstIndex(where: { $0.id == item.id }) ?? 0
+        let baseY = viewModel.isDragging
+            ? viewModel.dragStartLocation.y
+            : SwipeMenuLayout.menuVerticalPadding + (CGFloat(backIndex) * stride) + SwipeMenuLayout.itemHeight / 2
+        let offset = CGFloat(itemIndex - backIndex) * stride
+        return baseY + offset
     }
 }

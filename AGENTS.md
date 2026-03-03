@@ -83,6 +83,50 @@ If SwiftData is configured to use CloudKit:
 - If the project requires secrets such as API keys, never include them in the repository.
 
 
+## Architecture
+
+The Xcode project uses `PBXFileSystemSynchronizedRootGroup`, so adding, moving, or deleting files in the `thumb-browser/` directory is automatically picked up by Xcode — no manual pbxproj edits are needed.
+
+### Folder layout
+
+```
+thumb-browser/
+  App/                 — App entry point and root ContentView
+  Browser/             — Core browser: web view, view model, tab model, navigation commands
+  SwipeMenu/           — Edge-swipe menu: container, items, layout, view model
+  NewTab/              — New-tab overlay: address bar, background
+  Shared/              — Reusable utilities (e.g. URLResolver)
+  Assets.xcassets/
+  Info.plist
+thumb-browserTests/    — Unit tests (Swift Testing framework)
+thumb-browserUITests/  — UI tests (XCTest / XCUITest)
+```
+
+### Key patterns
+
+- **One type per file.** Each struct, class, or enum lives in its own Swift file.
+- **View models own mutable state, views are declarative.** `BrowserViewModel` and `SwipeMenuViewModel` are `@MainActor @Observable` classes. Views bind to them via `@Bindable`.
+- **Tab state is unified.** `BrowserTab` holds both identity (`id`, `url`) and session state (`canGoBack`, `pendingNavigationCommand`, `backSuccessToken`). There is no separate session-state dictionary.
+- **Navigation commands are value types.** `BrowserNavigationCommand` is an `Equatable` struct with an `id` used to deduplicate handling in `BrowserWebView.Coordinator`.
+- **Static utility types for pure logic.** `URLResolver` is a static struct with no state — easy to unit test in isolation.
+- **Layout constants live in `SwipeMenuLayout`.** All magic numbers for the swipe menu are centralized there.
+- **Layout computation lives in views, not view models.** Functions like `itemYPosition(for:viewModel:)` that compute visual positioning belong in the view file, not the view model.
+
+### Testing conventions
+
+- Unit tests use the **Swift Testing** framework (`import Testing`, `@Test`, `#expect`).
+- UI tests use **XCTest / XCUITest** (`import XCTest`, `XCTAssert*`).
+- View model tests run on `@MainActor` via `await MainActor.run { ... }`.
+- Test files mirror source names: `BrowserViewModelTests`, `SwipeMenuViewModelTests`, `URLResolverTests`.
+
+### Build and test
+
+- Scheme: `thumb-browser`
+- Unit tests target: `thumb-browserTests` (requires iOS 26.2 simulator)
+- UI tests target: `thumb-browserUITests`
+- Use `xcodebuild` CLI directly (see the xcode-build skill in `.claude/skills/`).
+
+
 ## PR instructions
 
 - If installed, make sure SwiftLint returns no warnings or errors before committing.

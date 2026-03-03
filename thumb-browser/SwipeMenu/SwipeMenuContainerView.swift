@@ -43,7 +43,6 @@ struct SwipeMenuContainerView: View {
 
     private func handleSelectedAction(_ action: SwipeMenuAction) {
         guard browserViewModel.canPerformMenuAction(action) else { return }
-        viewModel.handle(action: action)
         withAnimation(.easeInOut(duration: 0.2)) {
             browserViewModel.handleMenuAction(action)
             viewModel.closeMenu()

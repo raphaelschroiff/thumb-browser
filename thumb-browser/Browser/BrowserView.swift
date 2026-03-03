@@ -27,7 +27,7 @@ struct BrowserView: View {
                         viewModel.updateCanGoBack(newValue, for: activeTabID)
                     }
                 )
-                BrowserTabView(
+                BrowserWebView(
                     url: activeTabURLBinding,
                     canGoBack: activeTabCanGoBackBinding,
                     navigationCommand: viewModel.pendingNavigationCommand(for: activeTabID),
@@ -39,6 +39,7 @@ struct BrowserView: View {
                     },
                     isScrollEnabled: !swipeViewModel.isEdgeSwiping
                 )
+                .ignoresSafeArea()
                 .id(activeTabID)
             }
 

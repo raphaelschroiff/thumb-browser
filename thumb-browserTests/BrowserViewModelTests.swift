@@ -79,4 +79,48 @@ struct BrowserViewModelTests {
         #expect(command?.action == .goBack)
         #expect(command?.id == 1)
     }
+
+    @Test func closeTabRemovesFromTabs() async throws {
+        let viewModel = await MainActor.run { BrowserViewModel() }
+
+        await MainActor.run {
+            viewModel.newTabQuery = "apple.com"
+            viewModel.commitNewTab()
+        }
+
+        let tabsCountBefore = await MainActor.run { viewModel.tabs.count }
+        #expect(tabsCountBefore == 2)
+
+        let firstTabID = await MainActor.run { viewModel.tabs[0].id }
+        await MainActor.run {
+            viewModel.closeTab(id: firstTabID)
+        }
+
+        let tabsCountAfter = await MainActor.run { viewModel.tabs.count }
+        #expect(tabsCountAfter == 1)
+    }
+
+    @Test func canGoBackReadsFromTabDirectly() async throws {
+        let viewModel = await MainActor.run { BrowserViewModel() }
+        let activeTabID = await MainActor.run { viewModel.activeTabID }
+
+        let canGoBackBefore = await MainActor.run {
+            viewModel.canGoBack(for: activeTabID)
+        }
+        #expect(canGoBackBefore == false)
+
+        await MainActor.run {
+            viewModel.updateCanGoBack(true, for: activeTabID)
+        }
+
+        let canGoBackAfter = await MainActor.run {
+            viewModel.canGoBack(for: activeTabID)
+        }
+        #expect(canGoBackAfter == true)
+
+        let tabCanGoBack = await MainActor.run {
+            viewModel.tabs.first(where: { $0.id == activeTabID })?.canGoBack
+        }
+        #expect(tabCanGoBack == true)
+    }
 }
