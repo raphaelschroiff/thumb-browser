@@ -15,29 +15,58 @@ final class SwipeMenuViewModel {
     private var dragStartOffset: CGFloat = 0
     private(set) var dragStartLocation: CGPoint = .zero
 
+    let side: SwipeMenuSide
     let items: [SwipeMenuItem]
 
-    init(items: [SwipeMenuItem]? = nil) {
-        self.items = items ?? SwipeMenuItem.defaultItems
+    init(side: SwipeMenuSide = .left, items: [SwipeMenuItem]? = nil) {
+        self.side = side
+        if let items {
+            self.items = items
+        } else {
+            self.items = side == .left ? SwipeMenuItem.defaultLeftItems : SwipeMenuItem.defaultRightItems
+        }
     }
 
     var menuOffset: CGFloat {
-        menuProgress * SwipeMenuLayout.menuWidth
+        switch side {
+        case .left:
+            return menuProgress * SwipeMenuLayout.menuWidth
+        case .right:
+            return -(menuProgress * SwipeMenuLayout.menuWidth)
+        }
     }
 
-    func beginDrag(startLocation: CGPoint) {
+    func beginDrag(startLocation: CGPoint, containerWidth: CGFloat) {
         guard !isDragging else { return }
-        let canStart = menuProgress > 0 || startLocation.x <= SwipeMenuLayout.edgeSwipeWidth
+        let canStart: Bool
+        switch side {
+        case .left:
+            canStart = menuProgress > 0 || startLocation.x <= SwipeMenuLayout.edgeSwipeWidth
+        case .right:
+            canStart = menuProgress > 0 || startLocation.x >= containerWidth - SwipeMenuLayout.edgeSwipeWidth
+        }
         guard canStart else { return }
         isDragging = true
-        isEdgeSwiping = startLocation.x <= SwipeMenuLayout.edgeSwipeWidth
-        dragStartOffset = menuOffset
+        switch side {
+        case .left:
+            isEdgeSwiping = startLocation.x <= SwipeMenuLayout.edgeSwipeWidth
+        case .right:
+            isEdgeSwiping = startLocation.x >= containerWidth - SwipeMenuLayout.edgeSwipeWidth
+        }
+        dragStartOffset = menuProgress * SwipeMenuLayout.menuWidth
         dragStartLocation = startLocation
     }
 
     func updateDrag(translation: CGSize, location: CGPoint) {
         guard isDragging else { return }
-        let proposedOffset = dragStartOffset + translation.width
+        let effectiveTranslation: CGFloat
+        switch side {
+        case .left:
+            effectiveTranslation = translation.width
+        case .right:
+            effectiveTranslation = -translation.width
+        }
+        let proposedOffset = dragStartOffset + effectiveTranslation
         let clampedOffset = min(max(proposedOffset, 0), SwipeMenuLayout.menuWidth)
         menuProgress = clampedOffset / SwipeMenuLayout.menuWidth
         currentDragLocation = location

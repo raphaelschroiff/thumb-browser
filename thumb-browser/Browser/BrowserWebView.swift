@@ -4,9 +4,11 @@ import WebKit
 struct BrowserWebView: UIViewRepresentable {
     @Binding var url: URL
     @Binding var canGoBack: Bool
+    @Binding var canGoForward: Bool
     let navigationCommand: BrowserNavigationCommand?
     let onNavigationCommandHandled: (Int) -> Void
     let onBackNavigationCompleted: () -> Void
+    let onForwardNavigationCompleted: () -> Void
     let isScrollEnabled: Bool
 
     func makeUIView(context: Context) -> WKWebView {
@@ -16,6 +18,7 @@ struct BrowserWebView: UIViewRepresentable {
         webView.accessibilityIdentifier = "Browser.WebView"
         webView.accessibilityValue = url.absoluteString
         canGoBack = webView.canGoBack
+        canGoForward = webView.canGoForward
         #if DEBUG
         webView.isInspectable = true
         #endif
@@ -36,7 +39,13 @@ struct BrowserWebView: UIViewRepresentable {
     }
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(url: $url, canGoBack: $canGoBack, onBackNavigationCompleted: onBackNavigationCompleted)
+        Coordinator(
+            url: $url,
+            canGoBack: $canGoBack,
+            canGoForward: $canGoForward,
+            onBackNavigationCompleted: onBackNavigationCompleted,
+            onForwardNavigationCompleted: onForwardNavigationCompleted
+        )
     }
 }
 
@@ -44,31 +53,44 @@ extension BrowserWebView {
     final class Coordinator: NSObject, WKNavigationDelegate {
         private let url: Binding<URL>
         private let canGoBack: Binding<Bool>
+        private let canGoForward: Binding<Bool>
         private let onBackNavigationCompleted: () -> Void
+        private let onForwardNavigationCompleted: () -> Void
         var lastHandledNavigationCommandID: Int?
         private var pendingBackNavigationCommandID: Int?
+        private var pendingForwardNavigationCommandID: Int?
 
         init(
             url: Binding<URL>,
             canGoBack: Binding<Bool>,
-            onBackNavigationCompleted: @escaping () -> Void
+            canGoForward: Binding<Bool>,
+            onBackNavigationCompleted: @escaping () -> Void,
+            onForwardNavigationCompleted: @escaping () -> Void
         ) {
             self.url = url
             self.canGoBack = canGoBack
+            self.canGoForward = canGoForward
             self.onBackNavigationCompleted = onBackNavigationCompleted
+            self.onForwardNavigationCompleted = onForwardNavigationCompleted
         }
 
         func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
             updateURL(from: webView)
             updateCanGoBack(from: webView)
+            updateCanGoForward(from: webView)
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             updateURL(from: webView)
             updateCanGoBack(from: webView)
+            updateCanGoForward(from: webView)
             if pendingBackNavigationCommandID != nil {
                 pendingBackNavigationCommandID = nil
                 onBackNavigationCompleted()
+            }
+            if pendingForwardNavigationCommandID != nil {
+                pendingForwardNavigationCommandID = nil
+                onForwardNavigationCompleted()
             }
         }
 
@@ -78,7 +100,9 @@ extension BrowserWebView {
             withError error: any Error
         ) {
             updateCanGoBack(from: webView)
+            updateCanGoForward(from: webView)
             pendingBackNavigationCommandID = nil
+            pendingForwardNavigationCommandID = nil
         }
 
         func handleNavigationCommand(
@@ -93,6 +117,13 @@ extension BrowserWebView {
                     webView.goBack()
                 } else {
                     pendingBackNavigationCommandID = nil
+                }
+            case .goForward:
+                if webView.canGoForward {
+                    pendingForwardNavigationCommandID = command.id
+                    webView.goForward()
+                } else {
+                    pendingForwardNavigationCommandID = nil
                 }
             }
             lastHandledNavigationCommandID = command.id
@@ -110,6 +141,12 @@ extension BrowserWebView {
             let updatedValue = webView.canGoBack
             guard canGoBack.wrappedValue != updatedValue else { return }
             canGoBack.wrappedValue = updatedValue
+        }
+
+        private func updateCanGoForward(from webView: WKWebView) {
+            let updatedValue = webView.canGoForward
+            guard canGoForward.wrappedValue != updatedValue else { return }
+            canGoForward.wrappedValue = updatedValue
         }
 
         private func normalizedURLString(_ url: URL) -> String {

@@ -12,5 +12,6 @@ struct SwipeMenuLayout {
     static let menuItemSpacing: CGFloat = 16
     static let contentShadowRadius: CGFloat = 20
     static let contentShadowX: CGFloat = 8
+    static let contentShadowXRight: CGFloat = -8
     static let mirrorOffsetAboveFinger: CGFloat = 120
 }

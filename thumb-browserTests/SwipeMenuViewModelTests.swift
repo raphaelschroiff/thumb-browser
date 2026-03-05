@@ -11,14 +11,14 @@ struct SwipeMenuViewModelTests {
             SwipeMenuItem(id: firstID, title: "New Tab", systemImage: "plus.square.on.square", action: .newTab),
             SwipeMenuItem(id: secondID, title: "Settings", systemImage: "gearshape", action: .settings)
         ]
-        let viewModel = await MainActor.run { SwipeMenuViewModel(items: items) }
+        let viewModel = await MainActor.run { SwipeMenuViewModel(side: .left, items: items) }
 
         await MainActor.run {
             viewModel.updateItemFrames([
                 firstID: CGRect(x: 0, y: 0, width: 200, height: 44),
                 secondID: CGRect(x: 0, y: 60, width: 200, height: 44)
             ])
-            viewModel.beginDrag(startLocation: CGPoint(x: 10, y: 10))
+            viewModel.beginDrag(startLocation: CGPoint(x: 10, y: 10), containerWidth: 400)
             viewModel.updateDrag(translation: CGSize(width: 100, height: 0), location: CGPoint(x: 10, y: 10))
         }
 
@@ -38,13 +38,13 @@ struct SwipeMenuViewModelTests {
     @Test func endDragTriggersHoveredAction() async throws {
         let itemID = UUID()
         let item = SwipeMenuItem(id: itemID, title: "Back", systemImage: "arrow.left", action: .back)
-        let viewModel = await MainActor.run { SwipeMenuViewModel(items: [item]) }
+        let viewModel = await MainActor.run { SwipeMenuViewModel(side: .left, items: [item]) }
 
         await MainActor.run {
             viewModel.updateItemFrames([
                 itemID: CGRect(x: 0, y: 0, width: 200, height: 44)
             ])
-            viewModel.beginDrag(startLocation: CGPoint(x: 10, y: 10))
+            viewModel.beginDrag(startLocation: CGPoint(x: 10, y: 10), containerWidth: 400)
             viewModel.updateDrag(translation: CGSize(width: 120, height: 0), location: CGPoint(x: 10, y: 10))
         }
 
@@ -58,10 +58,10 @@ struct SwipeMenuViewModelTests {
     }
 
     @Test func endDragWithoutHoverDismissesMenu() async throws {
-        let viewModel = await MainActor.run { SwipeMenuViewModel(items: []) }
+        let viewModel = await MainActor.run { SwipeMenuViewModel(side: .left, items: []) }
 
         await MainActor.run {
-            viewModel.beginDrag(startLocation: CGPoint(x: 10, y: 10))
+            viewModel.beginDrag(startLocation: CGPoint(x: 10, y: 10), containerWidth: 400)
             viewModel.updateDrag(translation: CGSize(width: 120, height: 0), location: CGPoint(x: 300, y: 10))
         }
 
@@ -75,11 +75,11 @@ struct SwipeMenuViewModelTests {
     }
 
     @Test func doubleBeginDragIsNoOp() async throws {
-        let viewModel = await MainActor.run { SwipeMenuViewModel(items: []) }
+        let viewModel = await MainActor.run { SwipeMenuViewModel(side: .left, items: []) }
 
         await MainActor.run {
-            viewModel.beginDrag(startLocation: CGPoint(x: 10, y: 10))
-            viewModel.beginDrag(startLocation: CGPoint(x: 50, y: 50))
+            viewModel.beginDrag(startLocation: CGPoint(x: 10, y: 10), containerWidth: 400)
+            viewModel.beginDrag(startLocation: CGPoint(x: 50, y: 50), containerWidth: 400)
         }
 
         let isDragging = await MainActor.run { viewModel.isDragging }
@@ -89,10 +89,10 @@ struct SwipeMenuViewModelTests {
     }
 
     @Test func negativeTranslationClampsToZero() async throws {
-        let viewModel = await MainActor.run { SwipeMenuViewModel(items: []) }
+        let viewModel = await MainActor.run { SwipeMenuViewModel(side: .left, items: []) }
 
         await MainActor.run {
-            viewModel.beginDrag(startLocation: CGPoint(x: 10, y: 10))
+            viewModel.beginDrag(startLocation: CGPoint(x: 10, y: 10), containerWidth: 400)
             viewModel.updateDrag(translation: CGSize(width: -100, height: 0), location: CGPoint(x: 10, y: 10))
         }
 
@@ -103,13 +103,13 @@ struct SwipeMenuViewModelTests {
     @Test func currentDragLocationTracksFingerPosition() async throws {
         let itemID = UUID()
         let item = SwipeMenuItem(id: itemID, title: "Back", systemImage: "arrow.left", action: .back)
-        let viewModel = await MainActor.run { SwipeMenuViewModel(items: [item]) }
+        let viewModel = await MainActor.run { SwipeMenuViewModel(side: .left, items: [item]) }
 
         await MainActor.run {
             viewModel.updateItemFrames([
                 itemID: CGRect(x: 0, y: 0, width: 200, height: 44)
             ])
-            viewModel.beginDrag(startLocation: CGPoint(x: 10, y: 20))
+            viewModel.beginDrag(startLocation: CGPoint(x: 10, y: 20), containerWidth: 400)
             viewModel.updateDrag(translation: CGSize(width: 100, height: 50), location: CGPoint(x: 110, y: 70))
         }
 
@@ -128,13 +128,13 @@ struct SwipeMenuViewModelTests {
     @Test func endDragReturnsNilForDisabledAction() async throws {
         let itemID = UUID()
         let item = SwipeMenuItem(id: itemID, title: "Back", systemImage: "arrow.left", action: .back)
-        let viewModel = await MainActor.run { SwipeMenuViewModel(items: [item]) }
+        let viewModel = await MainActor.run { SwipeMenuViewModel(side: .left, items: [item]) }
 
         await MainActor.run {
             viewModel.updateItemFrames([
                 itemID: CGRect(x: 0, y: 0, width: 200, height: 44)
             ])
-            viewModel.beginDrag(startLocation: CGPoint(x: 10, y: 10))
+            viewModel.beginDrag(startLocation: CGPoint(x: 10, y: 10), containerWidth: 400)
             viewModel.updateDrag(translation: CGSize(width: 120, height: 0), location: CGPoint(x: 10, y: 10))
         }
 
@@ -142,5 +142,52 @@ struct SwipeMenuViewModelTests {
             viewModel.endDrag(location: CGPoint(x: 10, y: 10), isActionEnabled: { _ in false })
         }
         #expect(action == nil)
+    }
+
+    // MARK: - Right side tests
+
+    @Test func rightSideBeginDragRequiresRightEdge() async throws {
+        let viewModel = await MainActor.run { SwipeMenuViewModel(side: .right, items: []) }
+
+        // Dragging from the left edge should not start
+        await MainActor.run {
+            viewModel.beginDrag(startLocation: CGPoint(x: 10, y: 100), containerWidth: 400)
+        }
+        let isDraggingAfterLeft = await MainActor.run { viewModel.isDragging }
+        #expect(isDraggingAfterLeft == false)
+
+        // Dragging from the right edge should start
+        await MainActor.run {
+            viewModel.beginDrag(startLocation: CGPoint(x: 390, y: 100), containerWidth: 400)
+        }
+        let isDraggingAfterRight = await MainActor.run { viewModel.isDragging }
+        #expect(isDraggingAfterRight == true)
+    }
+
+    @Test func rightSideNegatesTranslation() async throws {
+        let viewModel = await MainActor.run { SwipeMenuViewModel(side: .right, items: []) }
+
+        await MainActor.run {
+            viewModel.beginDrag(startLocation: CGPoint(x: 390, y: 100), containerWidth: 400)
+            // Swiping left (negative translation) should increase progress for right side
+            viewModel.updateDrag(translation: CGSize(width: -140, height: 0), location: CGPoint(x: 250, y: 100))
+        }
+
+        let progress = await MainActor.run { viewModel.menuProgress }
+        #expect(progress == 0.5)
+
+        let offset = await MainActor.run { viewModel.menuOffset }
+        #expect(offset == -140)
+    }
+
+    @Test func rightSideEdgeSwipingFlag() async throws {
+        let viewModel = await MainActor.run { SwipeMenuViewModel(side: .right, items: []) }
+
+        await MainActor.run {
+            viewModel.beginDrag(startLocation: CGPoint(x: 385, y: 100), containerWidth: 400)
+        }
+
+        let isEdgeSwiping = await MainActor.run { viewModel.isEdgeSwiping }
+        #expect(isEdgeSwiping == true)
     }
 }

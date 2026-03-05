@@ -100,6 +100,55 @@ struct BrowserViewModelTests {
         #expect(tabsCountAfter == 1)
     }
 
+    @Test func forwardActionRequiresHistory() async throws {
+        let viewModel = await MainActor.run { BrowserViewModel() }
+        let activeTabID = await MainActor.run { viewModel.activeTabID }
+
+        let canGoForwardBefore = await MainActor.run {
+            viewModel.canPerformMenuAction(.forward)
+        }
+        #expect(canGoForwardBefore == false)
+
+        await MainActor.run {
+            viewModel.updateCanGoForward(true, for: activeTabID)
+        }
+        let canGoForwardAfter = await MainActor.run {
+            viewModel.canPerformMenuAction(.forward)
+        }
+        #expect(canGoForwardAfter == true)
+    }
+
+    @Test func forwardActionQueuesNavigationCommand() async throws {
+        let viewModel = await MainActor.run { BrowserViewModel() }
+        let activeTabID = await MainActor.run { viewModel.activeTabID }
+
+        await MainActor.run {
+            viewModel.updateCanGoForward(true, for: activeTabID)
+            viewModel.handleMenuAction(.forward)
+        }
+
+        let command = await MainActor.run {
+            viewModel.pendingNavigationCommand(for: activeTabID)
+        }
+        #expect(command?.action == .goForward)
+        #expect(command?.id == 1)
+    }
+
+    @Test func forwardSuccessTokenIncrements() async throws {
+        let viewModel = await MainActor.run { BrowserViewModel() }
+        let activeTabID = await MainActor.run { viewModel.activeTabID }
+
+        let tokenBefore = await MainActor.run { viewModel.activeTabForwardSuccessToken }
+        #expect(tokenBefore == 0)
+
+        await MainActor.run {
+            viewModel.didCompleteForwardNavigation(for: activeTabID)
+        }
+
+        let tokenAfter = await MainActor.run { viewModel.activeTabForwardSuccessToken }
+        #expect(tokenAfter == 1)
+    }
+
     @Test func canGoBackReadsFromTabDirectly() async throws {
         let viewModel = await MainActor.run { BrowserViewModel() }
         let activeTabID = await MainActor.run { viewModel.activeTabID }

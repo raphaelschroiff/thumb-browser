@@ -2,7 +2,8 @@ import SwiftUI
 
 struct BrowserView: View {
     @Bindable var viewModel: BrowserViewModel
-    @Bindable var swipeViewModel: SwipeMenuViewModel
+    @Bindable var leftSwipeViewModel: SwipeMenuViewModel
+    @Bindable var rightSwipeViewModel: SwipeMenuViewModel
 
     var body: some View {
         ZStack {
@@ -27,9 +28,18 @@ struct BrowserView: View {
                         viewModel.updateCanGoBack(newValue, for: activeTabID)
                     }
                 )
+                let activeTabCanGoForwardBinding = Binding(
+                    get: {
+                        viewModel.canGoForward(for: activeTabID)
+                    },
+                    set: { newValue in
+                        viewModel.updateCanGoForward(newValue, for: activeTabID)
+                    }
+                )
                 BrowserWebView(
                     url: activeTabURLBinding,
                     canGoBack: activeTabCanGoBackBinding,
+                    canGoForward: activeTabCanGoForwardBinding,
                     navigationCommand: viewModel.pendingNavigationCommand(for: activeTabID),
                     onNavigationCommandHandled: { commandID in
                         viewModel.didHandleNavigationCommand(for: activeTabID, commandID: commandID)
@@ -37,7 +47,10 @@ struct BrowserView: View {
                     onBackNavigationCompleted: {
                         viewModel.didCompleteBackNavigation(for: activeTabID)
                     },
-                    isScrollEnabled: !swipeViewModel.isEdgeSwiping
+                    onForwardNavigationCompleted: {
+                        viewModel.didCompleteForwardNavigation(for: activeTabID)
+                    },
+                    isScrollEnabled: !leftSwipeViewModel.isEdgeSwiping && !rightSwipeViewModel.isEdgeSwiping
                 )
                 .id(activeTabID)
             }
