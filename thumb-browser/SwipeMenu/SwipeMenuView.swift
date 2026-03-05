@@ -22,7 +22,7 @@ struct SwipeMenuView: View {
                     GeometryReader { proxy in
                         Color.clear.preference(
                             key: SwipeMenuItemFramePreferenceKey.self,
-                            value: [item.id: proxy.frame(in: .global)]
+                            value: [item.id: proxy.frame(in: .named("swipeMenuContainer"))]
                         )
                     }
                 )

@@ -21,9 +21,10 @@ struct SwipeMenuContainerView: View {
                     y: 0
                 )
         }
+        .coordinateSpace(.named("swipeMenuContainer"))
         .contentShape(.rect)
         .simultaneousGesture(
-            DragGesture(minimumDistance: 10, coordinateSpace: .global)
+            DragGesture(minimumDistance: 10, coordinateSpace: .named("swipeMenuContainer"))
                 .onChanged { value in
                     viewModel.beginDrag(startLocation: value.startLocation)
                     viewModel.updateDrag(translation: value.translation, location: value.location)

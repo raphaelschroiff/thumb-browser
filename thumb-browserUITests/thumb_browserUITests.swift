@@ -10,17 +10,10 @@ import XCTest
 final class thumb_browserUITests: XCTestCase {
 
     override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
-
-        // In UI tests it is usually best to stop immediately when a failure occurs.
         continueAfterFailure = false
-
-        // In UI tests it’s important to set the initial state - such as interface orientation - required for your tests before they run. The setUp method is a good place to do this.
     }
 
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
-    }
+    override func tearDownWithError() throws {}
 
     @MainActor
     func testBackNavigationFromSwipeMenu() throws {
@@ -30,22 +23,20 @@ final class thumb_browserUITests: XCTestCase {
         let addressField = app.textFields["NewTab.AddressField"]
         XCTAssertTrue(addressField.waitForExistence(timeout: 5))
 
-        let firstURL = "https://example.com"
-
         addressField.tap()
-        addressField.typeText(firstURL)
+        addressField.typeText("https://example.com")
         app.buttons["NewTab.GoButton"].tap()
 
         let webView = app.webViews["Browser.WebView"]
         XCTAssertTrue(webView.waitForExistence(timeout: 10))
         XCTAssertTrue(waitForExampleDomain(in: app) || waitForWebViewURLMarker("example.com", in: webView))
 
-        openSwipeMenu(in: app, webView: webView)
+        // Back button should be disabled on the first page (no history)
         let backButton = app.buttons["SwipeMenu.back"]
         XCTAssertTrue(backButton.waitForExistence(timeout: 5))
         XCTAssertFalse(backButton.isEnabled)
-        closeSwipeMenu(in: app, webView: webView)
 
+        // Navigate to a second page
         let goSecondLink = app.links["More information..."]
         if goSecondLink.waitForExistence(timeout: 5) {
             goSecondLink.tap()
@@ -57,47 +48,37 @@ final class thumb_browserUITests: XCTestCase {
 
         XCTAssertTrue(waitForWebViewURLMarker("iana.org", in: webView))
 
-        openSwipeMenu(in: app, webView: webView)
+        // Back button should now be enabled
         XCTAssertTrue(backButton.isEnabled)
-        backButton.tap()
 
-        if !(waitForExampleDomain(in: app) || waitForWebViewURLMarker("example.com", in: webView)) {
-            openSwipeMenu(in: app, webView: webView)
-            XCTAssertTrue(backButton.isEnabled)
-            backButton.tap()
-            XCTAssertTrue(waitForExampleDomain(in: app) || waitForWebViewURLMarker("example.com", in: webView))
-        }
+        // Swipe to select the back action from the menu
+        swipeToSelectMenuItem(dy: 0.5, in: app)
 
-        openSwipeMenu(in: app, webView: webView)
+        XCTAssertTrue(
+            waitForExampleDomain(in: app) || waitForWebViewURLMarker("example.com", in: webView),
+            "Expected to navigate back to example.com"
+        )
+
+        // Back button should be disabled again after going back
         XCTAssertFalse(backButton.isEnabled)
     }
 
     @MainActor
     func testLaunchPerformance() throws {
-        // This measures how long it takes to launch your application.
         measure(metrics: [XCTApplicationLaunchMetric()]) {
             XCUIApplication().launch()
         }
     }
 
-    private func openSwipeMenu(in app: XCUIApplication, webView: XCUIElement) {
-        for _ in 0..<3 {
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
-            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.5))
-            start.press(forDuration: 0.05, thenDragTo: end)
-            if app.buttons["SwipeMenu.back"].waitForExistence(timeout: 1) {
-                return
-            }
-        }
+    // MARK: - Helpers
 
-        XCTFail("Swipe menu failed to open")
-    }
-
-    private func closeSwipeMenu(in app: XCUIApplication, webView: XCUIElement) {
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
-        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5))
-        start.press(forDuration: 0.05, thenDragTo: end)
-        _ = app.buttons["SwipeMenu.back"].waitForExistence(timeout: 0.5)
+    /// Swipes from the left edge into the menu to select an item.
+    /// The back button is the anchor item, positioned at the drag start Y.
+    /// Pass dy matching the normalized Y start to land on Back.
+    private func swipeToSelectMenuItem(dy: CGFloat, in app: XCUIApplication) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: dy))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: dy))
+        start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
     }
 
     private func waitForWebViewURLMarker(_ marker: String, in webView: XCUIElement) -> Bool {
