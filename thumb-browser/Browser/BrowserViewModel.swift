@@ -1,53 +1,46 @@
 import Foundation
 import Observation
-import SwiftUI
-import UIKit
 
 @MainActor
 @Observable
 final class BrowserViewModel {
-    var tabs: [BrowserTab]
-    var activeTabID: BrowserTab.ID
+    let tabManager: TabManager
     var isPresentingNewTabOverlay = false
     var isPresentingAllTabsView = false
     var newTabQuery = ""
 
     init(initialTabs: [BrowserTab]? = nil) {
-        let startingTabs: [BrowserTab]
-        if let initialTabs, !initialTabs.isEmpty {
-            startingTabs = initialTabs
-        } else {
-            startingTabs = [BrowserTab.blankTab]
+        tabManager = TabManager(initialTabs: initialTabs)
+        if initialTabs == nil || initialTabs?.isEmpty == true {
             isPresentingNewTabOverlay = true
         }
-        tabs = startingTabs
-        activeTabID = startingTabs[0].id
     }
 
-    var activeTab: BrowserTab? {
-        tabs.first(where: { $0.id == activeTabID })
+    // MARK: - Forwarding properties
+
+    var tabs: [BrowserTab] { tabManager.tabs }
+    var activeTabID: BrowserTab.ID {
+        get { tabManager.activeTabID }
+        set { tabManager.activeTabID = newValue }
     }
+    var activeTab: BrowserTab? { tabManager.activeTab }
+    var activeTabBackSuccessToken: Int { tabManager.activeTabBackSuccessToken }
+    var activeTabForwardSuccessToken: Int { tabManager.activeTabForwardSuccessToken }
 
     var canSubmitNewTab: Bool {
         !newTabQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    var activeTabBackSuccessToken: Int {
-        activeTab?.backSuccessToken ?? 0
-    }
-
-    var activeTabForwardSuccessToken: Int {
-        activeTab?.forwardSuccessToken ?? 0
-    }
+    // MARK: - Menu actions
 
     func handleMenuAction(_ action: SwipeMenuAction) {
         switch action {
         case .newTab:
             presentNewTabOverlay()
         case .back:
-            triggerBackNavigationForActiveTab()
+            tabManager.triggerBackNavigationForActiveTab()
         case .forward:
-            triggerForwardNavigationForActiveTab()
+            tabManager.triggerForwardNavigationForActiveTab()
         case .allTabs:
             presentAllTabsView()
         case .addBookmark, .settings:
@@ -66,6 +59,8 @@ final class BrowserViewModel {
         }
     }
 
+    // MARK: - Overlay management
+
     func presentNewTabOverlay() {
         newTabQuery = ""
         isPresentingNewTabOverlay = true
@@ -83,111 +78,33 @@ final class BrowserViewModel {
         isPresentingAllTabsView = false
     }
 
+    // MARK: - Tab coordination
+
     func switchToTab(id: BrowserTab.ID) {
-        guard tabs.contains(where: { $0.id == id }) else { return }
-        activeTabID = id
+        tabManager.switchToTab(id: id)
         dismissAllTabsView()
     }
 
     func commitNewTab() {
         let trimmed = newTabQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let resolved = resolvedURL(for: trimmed) else {
-            return
-        }
-        openNewTab(with: resolved)
+        guard let resolved = resolvedURL(for: trimmed) else { return }
+        tabManager.openNewTab(with: resolved)
         dismissNewTabOverlay()
     }
 
     func openNewTab(with url: URL) {
-        let tab = BrowserTab(url: url)
-        tabs.append(tab)
-        activeTabID = tab.id
+        tabManager.openNewTab(with: url)
     }
 
     func closeTab(id: BrowserTab.ID) {
-        guard let index = tabs.firstIndex(where: { $0.id == id }) else { return }
-
-        let wasActive = (id == activeTabID)
-        tabs.remove(at: index)
-
-        if tabs.isEmpty {
-            let newTab = BrowserTab.blankTab
-            tabs.append(newTab)
-            activeTabID = newTab.id
+        let wasLastTab = tabManager.closeTab(id: id)
+        if wasLastTab {
             isPresentingNewTabOverlay = true
             dismissAllTabsView()
-        } else if wasActive {
-            let newIndex = min(index, tabs.count - 1)
-            activeTabID = tabs[newIndex].id
         }
-    }
-
-    func updateThumbnail(_ image: UIImage, for tabID: BrowserTab.ID) {
-        guard let index = tabs.firstIndex(where: { $0.id == tabID }) else { return }
-        tabs[index].thumbnail = image
-    }
-
-    func canGoBack(for tabID: BrowserTab.ID) -> Bool {
-        tabs.first(where: { $0.id == tabID })?.canGoBack ?? false
-    }
-
-    func updateCanGoBack(_ canGoBack: Bool, for tabID: BrowserTab.ID) {
-        guard let index = tabs.firstIndex(where: { $0.id == tabID }) else { return }
-        tabs[index].canGoBack = canGoBack
-    }
-
-    func canGoForward(for tabID: BrowserTab.ID) -> Bool {
-        tabs.first(where: { $0.id == tabID })?.canGoForward ?? false
-    }
-
-    func updateCanGoForward(_ canGoForward: Bool, for tabID: BrowserTab.ID) {
-        guard let index = tabs.firstIndex(where: { $0.id == tabID }) else { return }
-        tabs[index].canGoForward = canGoForward
-    }
-
-    func pendingNavigationCommand(for tabID: BrowserTab.ID) -> BrowserNavigationCommand? {
-        tabs.first(where: { $0.id == tabID })?.pendingNavigationCommand
-    }
-
-    func didHandleNavigationCommand(for tabID: BrowserTab.ID, commandID: Int) {
-        guard let index = tabs.firstIndex(where: { $0.id == tabID }) else { return }
-        guard tabs[index].pendingNavigationCommand?.id == commandID else { return }
-        tabs[index].pendingNavigationCommand = nil
-    }
-
-    func didCompleteBackNavigation(for tabID: BrowserTab.ID) {
-        guard let index = tabs.firstIndex(where: { $0.id == tabID }) else { return }
-        tabs[index].backSuccessToken += 1
-    }
-
-    func didCompleteForwardNavigation(for tabID: BrowserTab.ID) {
-        guard let index = tabs.firstIndex(where: { $0.id == tabID }) else { return }
-        tabs[index].forwardSuccessToken += 1
     }
 
     func resolvedURL(for input: String) -> URL? {
         URLResolver.resolve(input)
-    }
-
-    private func triggerBackNavigationForActiveTab() {
-        guard let index = tabs.firstIndex(where: { $0.id == activeTabID }) else { return }
-        guard tabs[index].canGoBack else { return }
-
-        tabs[index].navigationCommandSequence += 1
-        tabs[index].pendingNavigationCommand = BrowserNavigationCommand(
-            id: tabs[index].navigationCommandSequence,
-            action: .goBack
-        )
-    }
-
-    private func triggerForwardNavigationForActiveTab() {
-        guard let index = tabs.firstIndex(where: { $0.id == activeTabID }) else { return }
-        guard tabs[index].canGoForward else { return }
-
-        tabs[index].navigationCommandSequence += 1
-        tabs[index].pendingNavigationCommand = BrowserNavigationCommand(
-            id: tabs[index].navigationCommandSequence,
-            action: .goForward
-        )
     }
 }

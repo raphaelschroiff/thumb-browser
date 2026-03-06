@@ -11,6 +11,7 @@ struct BrowserWebView: UIViewRepresentable {
     let onBackNavigationCompleted: () -> Void
     let onForwardNavigationCompleted: () -> Void
     let onSnapshotCaptured: (UIImage) -> Void
+    let onNavigationError: (String?) -> Void
     let isScrollEnabled: Bool
 
     func makeUIView(context: Context) -> WKWebView {
@@ -48,7 +49,8 @@ struct BrowserWebView: UIViewRepresentable {
             canGoForward: $canGoForward,
             onBackNavigationCompleted: onBackNavigationCompleted,
             onForwardNavigationCompleted: onForwardNavigationCompleted,
-            onSnapshotCaptured: onSnapshotCaptured
+            onSnapshotCaptured: onSnapshotCaptured,
+            onNavigationError: onNavigationError
         )
     }
 }
@@ -62,6 +64,7 @@ extension BrowserWebView {
         private let onBackNavigationCompleted: () -> Void
         private let onForwardNavigationCompleted: () -> Void
         private let onSnapshotCaptured: (UIImage) -> Void
+        private let onNavigationError: (String?) -> Void
         var lastHandledNavigationCommandID: Int?
         private var pendingBackNavigationCommandID: Int?
         private var pendingForwardNavigationCommandID: Int?
@@ -73,7 +76,8 @@ extension BrowserWebView {
             canGoForward: Binding<Bool>,
             onBackNavigationCompleted: @escaping () -> Void,
             onForwardNavigationCompleted: @escaping () -> Void,
-            onSnapshotCaptured: @escaping @Sendable (UIImage) -> Void
+            onSnapshotCaptured: @escaping @Sendable (UIImage) -> Void,
+            onNavigationError: @escaping (String?) -> Void
         ) {
             self.url = url
             self.title = title
@@ -82,6 +86,7 @@ extension BrowserWebView {
             self.onBackNavigationCompleted = onBackNavigationCompleted
             self.onForwardNavigationCompleted = onForwardNavigationCompleted
             self.onSnapshotCaptured = onSnapshotCaptured
+            self.onNavigationError = onNavigationError
         }
 
         func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
@@ -89,6 +94,7 @@ extension BrowserWebView {
             updateTitle(from: webView)
             updateCanGoBack(from: webView)
             updateCanGoForward(from: webView)
+            onNavigationError(nil)
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -116,6 +122,19 @@ extension BrowserWebView {
             updateCanGoForward(from: webView)
             pendingBackNavigationCommandID = nil
             pendingForwardNavigationCommandID = nil
+            reportNavigationErrorIfNeeded(error)
+        }
+
+        func webView(
+            _ webView: WKWebView,
+            didFailProvisionalNavigation navigation: WKNavigation!,
+            withError error: any Error
+        ) {
+            updateCanGoBack(from: webView)
+            updateCanGoForward(from: webView)
+            pendingBackNavigationCommandID = nil
+            pendingForwardNavigationCommandID = nil
+            reportNavigationErrorIfNeeded(error)
         }
 
         func handleNavigationCommand(
@@ -185,6 +204,15 @@ extension BrowserWebView {
                 components.path = ""
             }
             return components.url?.absoluteString ?? url.absoluteString
+        }
+
+        private func reportNavigationErrorIfNeeded(_ error: any Error) {
+            let nsError = error as NSError
+            // Skip cancelled navigations (e.g. user tapped a link before page finished)
+            guard nsError.domain != NSURLErrorDomain || nsError.code != NSURLErrorCancelled else {
+                return
+            }
+            onNavigationError(error.localizedDescription)
         }
     }
 }

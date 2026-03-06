@@ -56,7 +56,7 @@ struct BrowserViewModelTests {
         #expect(canGoBackBefore == false)
 
         await MainActor.run {
-            viewModel.updateCanGoBack(true, for: activeTabID)
+            viewModel.tabManager.updateCanGoBack(true, for: activeTabID)
         }
         let canGoBackAfter = await MainActor.run {
             viewModel.canPerformMenuAction(.back)
@@ -69,12 +69,12 @@ struct BrowserViewModelTests {
         let activeTabID = await MainActor.run { viewModel.activeTabID }
 
         await MainActor.run {
-            viewModel.updateCanGoBack(true, for: activeTabID)
+            viewModel.tabManager.updateCanGoBack(true, for: activeTabID)
             viewModel.handleMenuAction(.back)
         }
 
         let command = await MainActor.run {
-            viewModel.pendingNavigationCommand(for: activeTabID)
+            viewModel.tabManager.pendingNavigationCommand(for: activeTabID)
         }
         #expect(command?.action == .goBack)
         #expect(command?.id == 1)
@@ -110,7 +110,7 @@ struct BrowserViewModelTests {
         #expect(canGoForwardBefore == false)
 
         await MainActor.run {
-            viewModel.updateCanGoForward(true, for: activeTabID)
+            viewModel.tabManager.updateCanGoForward(true, for: activeTabID)
         }
         let canGoForwardAfter = await MainActor.run {
             viewModel.canPerformMenuAction(.forward)
@@ -123,12 +123,12 @@ struct BrowserViewModelTests {
         let activeTabID = await MainActor.run { viewModel.activeTabID }
 
         await MainActor.run {
-            viewModel.updateCanGoForward(true, for: activeTabID)
+            viewModel.tabManager.updateCanGoForward(true, for: activeTabID)
             viewModel.handleMenuAction(.forward)
         }
 
         let command = await MainActor.run {
-            viewModel.pendingNavigationCommand(for: activeTabID)
+            viewModel.tabManager.pendingNavigationCommand(for: activeTabID)
         }
         #expect(command?.action == .goForward)
         #expect(command?.id == 1)
@@ -142,7 +142,7 @@ struct BrowserViewModelTests {
         #expect(tokenBefore == 0)
 
         await MainActor.run {
-            viewModel.didCompleteForwardNavigation(for: activeTabID)
+            viewModel.tabManager.didCompleteForwardNavigation(for: activeTabID)
         }
 
         let tokenAfter = await MainActor.run { viewModel.activeTabForwardSuccessToken }
@@ -154,16 +154,16 @@ struct BrowserViewModelTests {
         let activeTabID = await MainActor.run { viewModel.activeTabID }
 
         let canGoBackBefore = await MainActor.run {
-            viewModel.canGoBack(for: activeTabID)
+            viewModel.tabManager.canGoBack(for: activeTabID)
         }
         #expect(canGoBackBefore == false)
 
         await MainActor.run {
-            viewModel.updateCanGoBack(true, for: activeTabID)
+            viewModel.tabManager.updateCanGoBack(true, for: activeTabID)
         }
 
         let canGoBackAfter = await MainActor.run {
-            viewModel.canGoBack(for: activeTabID)
+            viewModel.tabManager.canGoBack(for: activeTabID)
         }
         #expect(canGoBackAfter == true)
 
@@ -225,7 +225,6 @@ struct BrowserViewModelTests {
         let newActiveID = await MainActor.run { viewModel.activeTabID }
         let remainingCount = await MainActor.run { viewModel.tabs.count }
         #expect(remainingCount == 2)
-        // Should switch to nearest (index 1, the last tab)
         let lastTabID = await MainActor.run { viewModel.tabs[1].id }
         #expect(newActiveID == lastTabID)
     }

@@ -29,67 +29,47 @@ struct BrowserView: View {
     @ViewBuilder
     private var activeTabContent: some View {
         if let activeTab = viewModel.activeTab {
-            let activeTabID = activeTab.id
-            let activeTabURLBinding = Binding(
-                get: {
-                    viewModel.tabs.first(where: { $0.id == activeTabID })?.url ?? activeTab.url
-                },
-                set: { newURL in
-                    guard let tabIndex = viewModel.tabs.firstIndex(where: { $0.id == activeTabID }) else {
-                        return
-                    }
-                    viewModel.tabs[tabIndex].url = newURL
-                }
-            )
-            let activeTabTitleBinding = Binding(
-                get: {
-                    viewModel.tabs.first(where: { $0.id == activeTabID })?.title ?? ""
-                },
-                set: { newTitle in
-                    guard let tabIndex = viewModel.tabs.firstIndex(where: { $0.id == activeTabID }) else {
-                        return
-                    }
-                    viewModel.tabs[tabIndex].title = newTitle
-                }
-            )
-            let activeTabCanGoBackBinding = Binding(
-                get: {
-                    viewModel.canGoBack(for: activeTabID)
-                },
-                set: { newValue in
-                    viewModel.updateCanGoBack(newValue, for: activeTabID)
-                }
-            )
-            let activeTabCanGoForwardBinding = Binding(
-                get: {
-                    viewModel.canGoForward(for: activeTabID)
-                },
-                set: { newValue in
-                    viewModel.updateCanGoForward(newValue, for: activeTabID)
-                }
-            )
+            let tabID = activeTab.id
+            let tabManager = viewModel.tabManager
+
             BrowserWebView(
-                url: activeTabURLBinding,
-                title: activeTabTitleBinding,
-                canGoBack: activeTabCanGoBackBinding,
-                canGoForward: activeTabCanGoForwardBinding,
-                navigationCommand: viewModel.pendingNavigationCommand(for: activeTabID),
+                url: tabManager.urlBinding(for: tabID),
+                title: tabManager.titleBinding(for: tabID),
+                canGoBack: tabManager.canGoBackBinding(for: tabID),
+                canGoForward: tabManager.canGoForwardBinding(for: tabID),
+                navigationCommand: tabManager.pendingNavigationCommand(for: tabID),
                 onNavigationCommandHandled: { commandID in
-                    viewModel.didHandleNavigationCommand(for: activeTabID, commandID: commandID)
+                    tabManager.didHandleNavigationCommand(for: tabID, commandID: commandID)
                 },
                 onBackNavigationCompleted: {
-                    viewModel.didCompleteBackNavigation(for: activeTabID)
+                    tabManager.didCompleteBackNavigation(for: tabID)
                 },
                 onForwardNavigationCompleted: {
-                    viewModel.didCompleteForwardNavigation(for: activeTabID)
+                    tabManager.didCompleteForwardNavigation(for: tabID)
                 },
                 onSnapshotCaptured: { image in
-                    viewModel.updateThumbnail(image, for: activeTabID)
+                    tabManager.updateThumbnail(image, for: tabID)
+                },
+                onNavigationError: { errorMessage in
+                    if let errorMessage {
+                        tabManager.setNavigationError(errorMessage, for: tabID)
+                    } else {
+                        tabManager.clearNavigationError(for: tabID)
+                    }
                 },
                 isScrollEnabled: !leftSwipeViewModel.isEdgeSwiping && !rightSwipeViewModel.isEdgeSwiping
             )
-            .id(activeTabID)
-            .matchedGeometryEffect(id: activeTabID, in: tabAnimation)
+            .id(tabID)
+            .matchedGeometryEffect(id: tabID, in: tabAnimation)
+            .overlay(alignment: .top) {
+                if let errorMessage = activeTab.lastNavigationError {
+                    BrowserErrorBannerView(message: errorMessage) {
+                        tabManager.clearNavigationError(for: tabID)
+                    }
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                }
+            }
+            .animation(.easeInOut, value: activeTab.lastNavigationError)
         }
     }
 }

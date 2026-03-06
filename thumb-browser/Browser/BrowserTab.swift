@@ -12,6 +12,7 @@ struct BrowserTab: Identifiable {
     var navigationCommandSequence: Int = 0
     var backSuccessToken: Int = 0
     var forwardSuccessToken: Int = 0
+    var lastNavigationError: String?
 
     init(id: UUID = UUID(), url: URL) {
         self.id = id
