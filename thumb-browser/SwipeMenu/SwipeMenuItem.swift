@@ -14,7 +14,7 @@ struct SwipeMenuItem: Identifiable, Hashable {
     }
 
     nonisolated static let defaultLeftItems: [SwipeMenuItem] = [
-        SwipeMenuItem(title: "New Tab", systemImage: "plus.square.on.square", action: .newTab),
+        SwipeMenuItem(title: "All Tabs", systemImage: "square.grid.2x2", action: .allTabs),
         SwipeMenuItem(title: "Add to Bookmarks", systemImage: "bookmark", action: .addBookmark),
         SwipeMenuItem(title: "Back", systemImage: "arrow.left", action: .back),
         SwipeMenuItem(title: "Settings", systemImage: "gearshape", action: .settings)

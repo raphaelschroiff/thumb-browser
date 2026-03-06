@@ -172,4 +172,91 @@ struct BrowserViewModelTests {
         }
         #expect(tabCanGoBack == true)
     }
+
+    @Test func presentAndDismissAllTabsView() async throws {
+        let viewModel = await MainActor.run { BrowserViewModel() }
+
+        let initialState = await MainActor.run { viewModel.isPresentingAllTabsView }
+        #expect(initialState == false)
+
+        await MainActor.run { viewModel.presentAllTabsView() }
+        let presented = await MainActor.run { viewModel.isPresentingAllTabsView }
+        #expect(presented == true)
+
+        await MainActor.run { viewModel.dismissAllTabsView() }
+        let dismissed = await MainActor.run { viewModel.isPresentingAllTabsView }
+        #expect(dismissed == false)
+    }
+
+    @Test func switchToTabChangesActiveTab() async throws {
+        let viewModel = await MainActor.run { BrowserViewModel() }
+
+        await MainActor.run {
+            viewModel.openNewTab(with: URL(string: "https://apple.com")!)
+            viewModel.presentAllTabsView()
+        }
+
+        let firstTabID = await MainActor.run { viewModel.tabs[0].id }
+        await MainActor.run { viewModel.switchToTab(id: firstTabID) }
+
+        let activeID = await MainActor.run { viewModel.activeTabID }
+        let allTabsDismissed = await MainActor.run { viewModel.isPresentingAllTabsView }
+        #expect(activeID == firstTabID)
+        #expect(allTabsDismissed == false)
+    }
+
+    @Test func closeActiveTabSwitchesToNearestTab() async throws {
+        let viewModel = await MainActor.run { BrowserViewModel() }
+
+        await MainActor.run {
+            viewModel.openNewTab(with: URL(string: "https://apple.com")!)
+            viewModel.openNewTab(with: URL(string: "https://google.com")!)
+        }
+
+        let tabsCount = await MainActor.run { viewModel.tabs.count }
+        #expect(tabsCount == 3)
+
+        let secondTabID = await MainActor.run { viewModel.tabs[1].id }
+        await MainActor.run {
+            viewModel.activeTabID = secondTabID
+            viewModel.closeTab(id: secondTabID)
+        }
+
+        let newActiveID = await MainActor.run { viewModel.activeTabID }
+        let remainingCount = await MainActor.run { viewModel.tabs.count }
+        #expect(remainingCount == 2)
+        // Should switch to nearest (index 1, the last tab)
+        let lastTabID = await MainActor.run { viewModel.tabs[1].id }
+        #expect(newActiveID == lastTabID)
+    }
+
+    @Test func closeLastTabCreatesBlankTab() async throws {
+        let viewModel = await MainActor.run { BrowserViewModel() }
+        let onlyTabID = await MainActor.run { viewModel.tabs[0].id }
+
+        await MainActor.run { viewModel.closeTab(id: onlyTabID) }
+
+        let tabsCount = await MainActor.run { viewModel.tabs.count }
+        let newTabOverlay = await MainActor.run { viewModel.isPresentingNewTabOverlay }
+        let activeURL = await MainActor.run { viewModel.activeTab?.url }
+        #expect(tabsCount == 1)
+        #expect(newTabOverlay == true)
+        #expect(activeURL == BrowserTab.blankURL)
+    }
+
+    @Test func allTabsMenuActionPresentsOverlay() async throws {
+        let viewModel = await MainActor.run { BrowserViewModel() }
+
+        await MainActor.run { viewModel.handleMenuAction(.allTabs) }
+
+        let presented = await MainActor.run { viewModel.isPresentingAllTabsView }
+        #expect(presented == true)
+    }
+
+    @Test func canPerformAllTabsAction() async throws {
+        let viewModel = await MainActor.run { BrowserViewModel() }
+
+        let canPerform = await MainActor.run { viewModel.canPerformMenuAction(.allTabs) }
+        #expect(canPerform == true)
+    }
 }

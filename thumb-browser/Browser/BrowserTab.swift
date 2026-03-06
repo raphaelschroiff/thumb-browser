@@ -1,8 +1,11 @@
 import Foundation
+import UIKit
 
 struct BrowserTab: Identifiable {
     let id: UUID
     var url: URL
+    var title: String = ""
+    var thumbnail: UIImage?
     var canGoBack: Bool = false
     var canGoForward: Bool = false
     var pendingNavigationCommand: BrowserNavigationCommand?

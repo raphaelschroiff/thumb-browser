@@ -3,12 +3,14 @@ import WebKit
 
 struct BrowserWebView: UIViewRepresentable {
     @Binding var url: URL
+    @Binding var title: String
     @Binding var canGoBack: Bool
     @Binding var canGoForward: Bool
     let navigationCommand: BrowserNavigationCommand?
     let onNavigationCommandHandled: (Int) -> Void
     let onBackNavigationCompleted: () -> Void
     let onForwardNavigationCompleted: () -> Void
+    let onSnapshotCaptured: (UIImage) -> Void
     let isScrollEnabled: Bool
 
     func makeUIView(context: Context) -> WKWebView {
@@ -41,10 +43,12 @@ struct BrowserWebView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator {
         Coordinator(
             url: $url,
+            title: $title,
             canGoBack: $canGoBack,
             canGoForward: $canGoForward,
             onBackNavigationCompleted: onBackNavigationCompleted,
-            onForwardNavigationCompleted: onForwardNavigationCompleted
+            onForwardNavigationCompleted: onForwardNavigationCompleted,
+            onSnapshotCaptured: onSnapshotCaptured
         )
     }
 }
@@ -52,36 +56,44 @@ struct BrowserWebView: UIViewRepresentable {
 extension BrowserWebView {
     final class Coordinator: NSObject, WKNavigationDelegate {
         private let url: Binding<URL>
+        private let title: Binding<String>
         private let canGoBack: Binding<Bool>
         private let canGoForward: Binding<Bool>
         private let onBackNavigationCompleted: () -> Void
         private let onForwardNavigationCompleted: () -> Void
+        private let onSnapshotCaptured: (UIImage) -> Void
         var lastHandledNavigationCommandID: Int?
         private var pendingBackNavigationCommandID: Int?
         private var pendingForwardNavigationCommandID: Int?
 
         init(
             url: Binding<URL>,
+            title: Binding<String>,
             canGoBack: Binding<Bool>,
             canGoForward: Binding<Bool>,
             onBackNavigationCompleted: @escaping () -> Void,
-            onForwardNavigationCompleted: @escaping () -> Void
+            onForwardNavigationCompleted: @escaping () -> Void,
+            onSnapshotCaptured: @escaping @Sendable (UIImage) -> Void
         ) {
             self.url = url
+            self.title = title
             self.canGoBack = canGoBack
             self.canGoForward = canGoForward
             self.onBackNavigationCompleted = onBackNavigationCompleted
             self.onForwardNavigationCompleted = onForwardNavigationCompleted
+            self.onSnapshotCaptured = onSnapshotCaptured
         }
 
         func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
             updateURL(from: webView)
+            updateTitle(from: webView)
             updateCanGoBack(from: webView)
             updateCanGoForward(from: webView)
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             updateURL(from: webView)
+            updateTitle(from: webView)
             updateCanGoBack(from: webView)
             updateCanGoForward(from: webView)
             if pendingBackNavigationCommandID != nil {
@@ -92,6 +104,7 @@ extension BrowserWebView {
                 pendingForwardNavigationCommandID = nil
                 onForwardNavigationCompleted()
             }
+            captureSnapshot(from: webView)
         }
 
         func webView(
@@ -141,6 +154,21 @@ extension BrowserWebView {
             let updatedValue = webView.canGoBack
             guard canGoBack.wrappedValue != updatedValue else { return }
             canGoBack.wrappedValue = updatedValue
+        }
+
+        private func updateTitle(from webView: WKWebView) {
+            let updatedValue = webView.title ?? ""
+            guard title.wrappedValue != updatedValue else { return }
+            title.wrappedValue = updatedValue
+        }
+
+        private func captureSnapshot(from webView: WKWebView) {
+            let snapshotConfig = WKSnapshotConfiguration()
+            let onSnapshot = onSnapshotCaptured
+            webView.takeSnapshot(with: snapshotConfig) { image, _ in
+                guard let image else { return }
+                onSnapshot(image)
+            }
         }
 
         private func updateCanGoForward(from webView: WKWebView) {

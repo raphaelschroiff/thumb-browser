@@ -3,6 +3,7 @@ enum SwipeMenuAction: String {
     case addBookmark = "Add to Bookmarks"
     case back = "Back"
     case forward = "Forward"
+    case allTabs = "All Tabs"
     case settings = "Settings"
 
     var accessibilityIdentifier: String {

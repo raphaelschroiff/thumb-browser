@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SwiftUI
+import UIKit
 
 @MainActor
 @Observable
@@ -8,6 +9,7 @@ final class BrowserViewModel {
     var tabs: [BrowserTab]
     var activeTabID: BrowserTab.ID
     var isPresentingNewTabOverlay = false
+    var isPresentingAllTabsView = false
     var newTabQuery = ""
 
     init(initialTabs: [BrowserTab]? = nil) {
@@ -46,6 +48,8 @@ final class BrowserViewModel {
             triggerBackNavigationForActiveTab()
         case .forward:
             triggerForwardNavigationForActiveTab()
+        case .allTabs:
+            presentAllTabsView()
         case .addBookmark, .settings:
             break
         }
@@ -57,7 +61,7 @@ final class BrowserViewModel {
             return activeTab?.canGoBack ?? false
         case .forward:
             return activeTab?.canGoForward ?? false
-        case .newTab, .addBookmark, .settings:
+        case .newTab, .addBookmark, .settings, .allTabs:
             return true
         }
     }
@@ -69,6 +73,20 @@ final class BrowserViewModel {
 
     func dismissNewTabOverlay() {
         isPresentingNewTabOverlay = false
+    }
+
+    func presentAllTabsView() {
+        isPresentingAllTabsView = true
+    }
+
+    func dismissAllTabsView() {
+        isPresentingAllTabsView = false
+    }
+
+    func switchToTab(id: BrowserTab.ID) {
+        guard tabs.contains(where: { $0.id == id }) else { return }
+        activeTabID = id
+        dismissAllTabsView()
     }
 
     func commitNewTab() {
@@ -87,7 +105,26 @@ final class BrowserViewModel {
     }
 
     func closeTab(id: BrowserTab.ID) {
-        tabs.removeAll(where: { $0.id == id })
+        guard let index = tabs.firstIndex(where: { $0.id == id }) else { return }
+
+        let wasActive = (id == activeTabID)
+        tabs.remove(at: index)
+
+        if tabs.isEmpty {
+            let newTab = BrowserTab.blankTab
+            tabs.append(newTab)
+            activeTabID = newTab.id
+            isPresentingNewTabOverlay = true
+            dismissAllTabsView()
+        } else if wasActive {
+            let newIndex = min(index, tabs.count - 1)
+            activeTabID = tabs[newIndex].id
+        }
+    }
+
+    func updateThumbnail(_ image: UIImage, for tabID: BrowserTab.ID) {
+        guard let index = tabs.firstIndex(where: { $0.id == tabID }) else { return }
+        tabs[index].thumbnail = image
     }
 
     func canGoBack(for tabID: BrowserTab.ID) -> Bool {
