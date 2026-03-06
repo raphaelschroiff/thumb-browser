@@ -9,8 +9,8 @@ final class BrowserViewModel {
     var isPresentingAllTabsView = false
     var newTabQuery = ""
 
-    init(initialTabs: [BrowserTab]? = nil) {
-        tabManager = TabManager(initialTabs: initialTabs)
+    init(initialTabs: [BrowserTab]? = nil, activeTabID: UUID? = nil) {
+        tabManager = TabManager(initialTabs: initialTabs, activeTabID: activeTabID)
         if initialTabs == nil || initialTabs?.isEmpty == true {
             isPresentingNewTabOverlay = true
         }

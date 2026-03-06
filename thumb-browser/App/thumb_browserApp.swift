@@ -5,6 +5,7 @@
 //  Created by Raphael Schroiff on 09.02.26.
 //
 
+import SwiftData
 import SwiftUI
 
 @main
@@ -13,5 +14,6 @@ struct thumb_browserApp: App {
         WindowGroup {
             ContentView()
         }
+        .modelContainer(for: [PersistentTab.self, PersistentActiveTab.self])
     }
 }

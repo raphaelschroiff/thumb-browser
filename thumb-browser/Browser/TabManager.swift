@@ -9,7 +9,10 @@ final class TabManager {
     var tabs: [BrowserTab]
     var activeTabID: BrowserTab.ID
 
-    init(initialTabs: [BrowserTab]? = nil) {
+    var persistenceService: TabPersistenceService?
+    private var saveTask: Task<Void, Never>?
+
+    init(initialTabs: [BrowserTab]? = nil, activeTabID: UUID? = nil) {
         let startingTabs: [BrowserTab]
         if let initialTabs, !initialTabs.isEmpty {
             startingTabs = initialTabs
@@ -17,7 +20,23 @@ final class TabManager {
             startingTabs = [BrowserTab.blankTab]
         }
         tabs = startingTabs
-        activeTabID = startingTabs[0].id
+
+        if let activeTabID, startingTabs.contains(where: { $0.id == activeTabID }) {
+            self.activeTabID = activeTabID
+        } else {
+            self.activeTabID = startingTabs[0].id
+        }
+    }
+
+    // MARK: - Persistence
+
+    private func scheduleSave() {
+        saveTask?.cancel()
+        saveTask = Task {
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            persistenceService?.save(tabs: tabs, activeTabID: activeTabID)
+        }
     }
 
     // MARK: - Computed properties
@@ -36,10 +55,12 @@ final class TabManager {
 
     // MARK: - Tab CRUD
 
+    @discardableResult
     func openNewTab(with url: URL) -> BrowserTab {
         let tab = BrowserTab(url: url)
         tabs.append(tab)
         activeTabID = tab.id
+        scheduleSave()
         return tab
     }
 
@@ -56,17 +77,20 @@ final class TabManager {
             let newTab = BrowserTab.blankTab
             tabs.append(newTab)
             activeTabID = newTab.id
+            scheduleSave()
             return true
         } else if wasActive {
             let newIndex = min(index, tabs.count - 1)
             activeTabID = tabs[newIndex].id
         }
+        scheduleSave()
         return false
     }
 
     func switchToTab(id: BrowserTab.ID) {
         guard tabs.contains(where: { $0.id == id }) else { return }
         activeTabID = id
+        scheduleSave()
     }
 
     // MARK: - Navigation commands
@@ -160,6 +184,7 @@ final class TabManager {
             set: { newURL in
                 guard let index = self.tabs.firstIndex(where: { $0.id == tabID }) else { return }
                 self.tabs[index].url = newURL
+                self.scheduleSave()
             }
         )
     }
@@ -172,6 +197,7 @@ final class TabManager {
             set: { newTitle in
                 guard let index = self.tabs.firstIndex(where: { $0.id == tabID }) else { return }
                 self.tabs[index].title = newTitle
+                self.scheduleSave()
             }
         )
     }
