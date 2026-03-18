@@ -4,16 +4,14 @@ struct AllTabsGridView: View {
     @Bindable var viewModel: BrowserViewModel
     var animationNamespace: Namespace.ID
 
-    /// Number of visible rows without scrolling.
-    private let visibleRows = 2
     private let columns = [
-        GridItem(.flexible()),
-        GridItem(.flexible())
+        GridItem(.flexible(), spacing: SwipeMenuLayout.allTabsGridSpacing),
+        GridItem(.flexible(), spacing: SwipeMenuLayout.allTabsGridSpacing)
     ]
 
     var body: some View {
         ScrollView {
-            LazyVGrid(columns: columns) {
+            LazyVGrid(columns: columns, spacing: SwipeMenuLayout.allTabsGridSpacing) {
                 ForEach(viewModel.tabs) { tab in
                     let isActive = tab.id == viewModel.activeTabID
                     AllTabsTabCellView(
@@ -26,7 +24,11 @@ struct AllTabsGridView: View {
                             viewModel.closeTab(id: tab.id)
                         }
                     )
-                    .containerRelativeFrame(.vertical, count: visibleRows, spacing: 0)
+                    .containerRelativeFrame(
+                        .vertical,
+                        count: SwipeMenuLayout.allTabsVisibleRows,
+                        spacing: SwipeMenuLayout.allTabsGridSpacing
+                    )
                     .matchedGeometryEffect(
                         id: tab.id,
                         in: animationNamespace,
@@ -34,7 +36,7 @@ struct AllTabsGridView: View {
                     )
                 }
             }
-            .padding()
+            .padding(SwipeMenuLayout.allTabsGridSpacing)
         }
         .scrollIndicators(.hidden)
     }

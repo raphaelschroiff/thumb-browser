@@ -14,4 +14,9 @@ struct SwipeMenuLayout {
     static let contentShadowX: CGFloat = 8
     static let contentShadowXRight: CGFloat = -8
     static let mirrorOffsetAboveFinger: CGFloat = 120
+
+    // MARK: - All Tabs Overview
+    static let allTabsGridSpacing: CGFloat = 12
+    static let allTabsVisibleRows = 2
+    static let allTabsNewTabButtonBottomPadding: CGFloat = 16
 }

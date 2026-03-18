@@ -5,13 +5,12 @@ struct AllTabsOverlayView: View {
     var animationNamespace: Namespace.ID
 
     var body: some View {
-        ZStack(alignment: .bottomTrailing) {
+        VStack {
             AllTabsGridView(
                 viewModel: viewModel,
                 animationNamespace: animationNamespace
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(.systemGroupedBackground))
 
             Button("New Tab", systemImage: "plus") {
                 viewModel.dismissAllTabsView()
@@ -20,9 +19,10 @@ struct AllTabsOverlayView: View {
             .bold()
             .buttonStyle(.borderedProminent)
             .clipShape(.capsule)
-            .padding()
+            .padding(.bottom, SwipeMenuLayout.allTabsNewTabButtonBottomPadding)
             .accessibilityIdentifier("AllTabs.NewTabButton")
         }
+        .background(Color(.systemGroupedBackground))
         .accessibilityIdentifier("AllTabs.Overlay")
     }
 }
