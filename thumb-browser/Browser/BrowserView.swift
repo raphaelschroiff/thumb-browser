@@ -57,6 +57,9 @@ struct BrowserView: View {
                         tabManager.clearNavigationError(for: tabID)
                     }
                 },
+                onTargetBlankNavigation: { url in
+                    tabManager.openNewTab(with: url, openerTabID: tabID)
+                },
                 isScrollEnabled: !leftSwipeViewModel.isEdgeSwiping && !rightSwipeViewModel.isEdgeSwiping
             )
             .id(tabID)

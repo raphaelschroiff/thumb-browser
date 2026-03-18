@@ -51,7 +51,8 @@ final class BrowserViewModel {
     func canPerformMenuAction(_ action: SwipeMenuAction) -> Bool {
         switch action {
         case .back:
-            return activeTab?.canGoBack ?? false
+            guard let tabID = activeTab?.id else { return false }
+            return tabManager.canGoBack(for: tabID)
         case .forward:
             return activeTab?.canGoForward ?? false
         case .newTab, .addBookmark, .settings, .allTabs:

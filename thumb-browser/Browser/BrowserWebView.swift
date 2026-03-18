@@ -12,12 +12,14 @@ struct BrowserWebView: UIViewRepresentable {
     let onForwardNavigationCompleted: () -> Void
     let onSnapshotCaptured: (UIImage) -> Void
     let onNavigationError: (String?) -> Void
+    let onTargetBlankNavigation: (URL) -> Void
     let isScrollEnabled: Bool
 
     func makeUIView(context: Context) -> WKWebView {
         let webView = WKWebView(frame: .zero)
         webView.scrollView.isScrollEnabled = isScrollEnabled
         webView.navigationDelegate = context.coordinator
+        webView.uiDelegate = context.coordinator
         webView.accessibilityIdentifier = "Browser.WebView"
         webView.accessibilityValue = url.absoluteString
         canGoBack = webView.canGoBack
@@ -50,13 +52,14 @@ struct BrowserWebView: UIViewRepresentable {
             onBackNavigationCompleted: onBackNavigationCompleted,
             onForwardNavigationCompleted: onForwardNavigationCompleted,
             onSnapshotCaptured: onSnapshotCaptured,
-            onNavigationError: onNavigationError
+            onNavigationError: onNavigationError,
+            onTargetBlankNavigation: onTargetBlankNavigation
         )
     }
 }
 
 extension BrowserWebView {
-    final class Coordinator: NSObject, WKNavigationDelegate {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
         private let url: Binding<URL>
         private let title: Binding<String>
         private let canGoBack: Binding<Bool>
@@ -65,6 +68,7 @@ extension BrowserWebView {
         private let onForwardNavigationCompleted: () -> Void
         private let onSnapshotCaptured: (UIImage) -> Void
         private let onNavigationError: (String?) -> Void
+        private let onTargetBlankNavigation: (URL) -> Void
         var lastHandledNavigationCommandID: Int?
         private var pendingBackNavigationCommandID: Int?
         private var pendingForwardNavigationCommandID: Int?
@@ -77,7 +81,8 @@ extension BrowserWebView {
             onBackNavigationCompleted: @escaping () -> Void,
             onForwardNavigationCompleted: @escaping () -> Void,
             onSnapshotCaptured: @escaping @Sendable (UIImage) -> Void,
-            onNavigationError: @escaping (String?) -> Void
+            onNavigationError: @escaping (String?) -> Void,
+            onTargetBlankNavigation: @escaping (URL) -> Void
         ) {
             self.url = url
             self.title = title
@@ -87,6 +92,7 @@ extension BrowserWebView {
             self.onForwardNavigationCompleted = onForwardNavigationCompleted
             self.onSnapshotCaptured = onSnapshotCaptured
             self.onNavigationError = onNavigationError
+            self.onTargetBlankNavigation = onTargetBlankNavigation
         }
 
         func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
@@ -135,6 +141,20 @@ extension BrowserWebView {
             pendingBackNavigationCommandID = nil
             pendingForwardNavigationCommandID = nil
             reportNavigationErrorIfNeeded(error)
+        }
+
+        // MARK: - WKUIDelegate
+
+        func webView(
+            _ webView: WKWebView,
+            createWebViewWith configuration: WKWebViewConfiguration,
+            for navigationAction: WKNavigationAction,
+            windowFeatures: WKWindowFeatures
+        ) -> WKWebView? {
+            if let url = navigationAction.request.url {
+                onTargetBlankNavigation(url)
+            }
+            return nil
         }
 
         func handleNavigationCommand(

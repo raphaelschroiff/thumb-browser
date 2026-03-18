@@ -64,6 +64,20 @@ final class TabManager {
         return tab
     }
 
+    /// Opens a new tab for a target="_blank" navigation, inserted after the opener tab.
+    @discardableResult
+    func openNewTab(with url: URL, openerTabID: BrowserTab.ID) -> BrowserTab {
+        let tab = BrowserTab(url: url, openerTabID: openerTabID)
+        if let openerIndex = tabs.firstIndex(where: { $0.id == openerTabID }) {
+            tabs.insert(tab, at: openerIndex + 1)
+        } else {
+            tabs.append(tab)
+        }
+        activeTabID = tab.id
+        scheduleSave()
+        return tab
+    }
+
     /// Closes the tab with the given ID. Returns `true` if it was the last tab
     /// and a new blank tab was created.
     @discardableResult
@@ -97,6 +111,15 @@ final class TabManager {
 
     func triggerBackNavigationForActiveTab() {
         guard let index = tabs.firstIndex(where: { $0.id == activeTabID }) else { return }
+
+        // If the web view can't go back but the tab has an opener, switch to the opener tab.
+        if !tabs[index].canGoBack, let openerID = tabs[index].openerTabID,
+           tabs.contains(where: { $0.id == openerID }) {
+            activeTabID = openerID
+            scheduleSave()
+            return
+        }
+
         guard tabs[index].canGoBack else { return }
 
         tabs[index].navigationCommandSequence += 1
@@ -155,7 +178,13 @@ final class TabManager {
     }
 
     func canGoBack(for tabID: BrowserTab.ID) -> Bool {
-        tabs.first(where: { $0.id == tabID })?.canGoBack ?? false
+        guard let tab = tabs.first(where: { $0.id == tabID }) else { return false }
+        if tab.canGoBack { return true }
+        // A tab with a live opener can always "go back" to the opener.
+        if let openerID = tab.openerTabID, tabs.contains(where: { $0.id == openerID }) {
+            return true
+        }
+        return false
     }
 
     func canGoForward(for tabID: BrowserTab.ID) -> Bool {

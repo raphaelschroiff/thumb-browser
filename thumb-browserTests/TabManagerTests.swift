@@ -174,6 +174,113 @@ struct TabManagerTests {
         #expect(forwardAfter == true)
     }
 
+    // MARK: - Target blank (opener tab) tests
+
+    @Test func openNewTabWithOpenerInsertsAfterOpener() async throws {
+        let tabs = [
+            BrowserTab(url: URL(string: "https://a.com")!),
+            BrowserTab(url: URL(string: "https://b.com")!),
+            BrowserTab(url: URL(string: "https://c.com")!)
+        ]
+        let manager = await MainActor.run { TabManager(initialTabs: tabs) }
+        let openerID = await MainActor.run { manager.tabs[0].id }
+
+        await MainActor.run {
+            manager.openNewTab(with: URL(string: "https://new.com")!, openerTabID: openerID)
+        }
+
+        let urls = await MainActor.run { manager.tabs.map(\.url.absoluteString) }
+        #expect(urls == ["https://a.com", "https://new.com", "https://b.com", "https://c.com"])
+    }
+
+    @Test func openNewTabWithOpenerSetsOpenerTabID() async throws {
+        let manager = await MainActor.run { TabManager() }
+        let openerID = await MainActor.run { manager.tabs[0].id }
+
+        await MainActor.run {
+            manager.openNewTab(with: URL(string: "https://new.com")!, openerTabID: openerID)
+        }
+
+        let newTab = await MainActor.run { manager.activeTab }
+        #expect(newTab?.openerTabID == openerID)
+    }
+
+    @Test func openNewTabWithOpenerActivatesNewTab() async throws {
+        let manager = await MainActor.run { TabManager() }
+        let openerID = await MainActor.run { manager.tabs[0].id }
+
+        await MainActor.run {
+            manager.openNewTab(with: URL(string: "https://new.com")!, openerTabID: openerID)
+        }
+
+        let activeURL = await MainActor.run { manager.activeTab?.url.absoluteString }
+        #expect(activeURL == "https://new.com")
+    }
+
+    @Test func canGoBackReturnsTrueForTabWithOpener() async throws {
+        let manager = await MainActor.run { TabManager() }
+        let openerID = await MainActor.run { manager.tabs[0].id }
+
+        await MainActor.run {
+            manager.openNewTab(with: URL(string: "https://new.com")!, openerTabID: openerID)
+        }
+
+        let newTabID = await MainActor.run { manager.activeTabID }
+        let canGoBack = await MainActor.run { manager.canGoBack(for: newTabID) }
+        #expect(canGoBack == true)
+    }
+
+    @Test func canGoBackReturnsFalseForTabWithClosedOpener() async throws {
+        let manager = await MainActor.run { TabManager() }
+        let openerID = await MainActor.run { manager.tabs[0].id }
+
+        await MainActor.run {
+            manager.openNewTab(with: URL(string: "https://new.com")!, openerTabID: openerID)
+        }
+
+        let newTabID = await MainActor.run { manager.activeTabID }
+        await MainActor.run { manager.closeTab(id: openerID) }
+
+        let canGoBack = await MainActor.run { manager.canGoBack(for: newTabID) }
+        #expect(canGoBack == false)
+    }
+
+    @Test func backNavigationSwitchesToOpenerWhenWebViewCantGoBack() async throws {
+        let manager = await MainActor.run { TabManager() }
+        let openerID = await MainActor.run { manager.tabs[0].id }
+
+        await MainActor.run {
+            manager.openNewTab(with: URL(string: "https://new.com")!, openerTabID: openerID)
+            manager.triggerBackNavigationForActiveTab()
+        }
+
+        let activeID = await MainActor.run { manager.activeTabID }
+        #expect(activeID == openerID)
+    }
+
+    @Test func backNavigationUsesWebViewHistoryBeforeOpener() async throws {
+        let manager = await MainActor.run { TabManager() }
+        let openerID = await MainActor.run { manager.tabs[0].id }
+
+        await MainActor.run {
+            manager.openNewTab(with: URL(string: "https://new.com")!, openerTabID: openerID)
+        }
+
+        let newTabID = await MainActor.run { manager.activeTabID }
+
+        await MainActor.run {
+            // Simulate the web view reporting it can go back (user navigated within the tab)
+            manager.updateCanGoBack(true, for: newTabID)
+            manager.triggerBackNavigationForActiveTab()
+        }
+
+        // Should issue a navigation command, not switch to opener
+        let activeID = await MainActor.run { manager.activeTabID }
+        let command = await MainActor.run { manager.pendingNavigationCommand(for: newTabID) }
+        #expect(activeID == newTabID)
+        #expect(command?.action == .goBack)
+    }
+
     @Test func errorSetAndClear() async throws {
         let manager = await MainActor.run { TabManager() }
         let activeTabID = await MainActor.run { manager.activeTabID }

@@ -252,6 +252,38 @@ struct BrowserViewModelTests {
         #expect(presented == true)
     }
 
+    @Test func canPerformBackActionWithOpenerTab() async throws {
+        let viewModel = await MainActor.run { BrowserViewModel() }
+        let openerID = await MainActor.run { viewModel.activeTabID }
+
+        await MainActor.run {
+            viewModel.tabManager.openNewTab(
+                with: URL(string: "https://new.com")!,
+                openerTabID: openerID
+            )
+        }
+
+        // The new tab can't go back in web view, but has an opener
+        let canGoBack = await MainActor.run { viewModel.canPerformMenuAction(.back) }
+        #expect(canGoBack == true)
+    }
+
+    @Test func backActionOnOpenerTabSwitchesToOpener() async throws {
+        let viewModel = await MainActor.run { BrowserViewModel() }
+        let openerID = await MainActor.run { viewModel.activeTabID }
+
+        await MainActor.run {
+            viewModel.tabManager.openNewTab(
+                with: URL(string: "https://new.com")!,
+                openerTabID: openerID
+            )
+            viewModel.handleMenuAction(.back)
+        }
+
+        let activeID = await MainActor.run { viewModel.activeTabID }
+        #expect(activeID == openerID)
+    }
+
     @Test func canPerformAllTabsAction() async throws {
         let viewModel = await MainActor.run { BrowserViewModel() }
 

@@ -13,10 +13,13 @@ struct BrowserTab: Identifiable {
     var backSuccessToken: Int = 0
     var forwardSuccessToken: Int = 0
     var lastNavigationError: String?
+    /// The ID of the tab that opened this tab via target="_blank".
+    var openerTabID: UUID?
 
-    init(id: UUID = UUID(), url: URL) {
+    init(id: UUID = UUID(), url: URL, openerTabID: UUID? = nil) {
         self.id = id
         self.url = url
+        self.openerTabID = openerTabID
     }
 
     static var blankURL: URL {
